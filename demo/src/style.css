@@ -459,7 +459,7 @@ pre {
 
 .band {
   max-width: 1120px;
-  margin: 0 auto;
+  margin: 28px 0 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line);
@@ -495,7 +495,7 @@ pre {
 .section {
   max-width: 1160px;
   margin: 0 auto;
-  padding: 130px 20px 0;
+  padding: 72px 20px 0;
 }
 
 /*
@@ -510,7 +510,7 @@ pre {
 .hold.holding::after {
   content: '';
   display: block;
-  height: var(--hold, calc(40svh / var(--z)));
+  height: var(--hold, calc(16svh / var(--z)));
 }
 
 .eyebrow {
@@ -686,6 +686,43 @@ pre {
 }
 
 /* ---------- presets ---------- */
+
+/* a short screen (a laptop): both rows of presets and their title fit in it */
+@media (max-height: 940px) and (min-width: 721px) {
+  #presets .section-lead {
+    margin-top: 10px;
+  }
+  .presets-title {
+    margin: 18px 0 10px !important;
+  }
+  .presets {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .preset {
+    padding: 7px 7px 10px !important;
+    gap: 2px !important;
+  }
+  .preset-swatch {
+    aspect-ratio: 16 / 7 !important;
+    margin-bottom: 6px !important;
+  }
+  .preset-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 721px) {
+  #presets h2 {
+    font-size: 2.1rem;
+  }
+  .preset-desc {
+    display: none !important;
+  }
+}
 
 .presets-title {
   margin: 34px 0 14px;
@@ -1270,7 +1307,7 @@ input[type='range']::-moz-range-thumb {
 
 /* held longer: the model materializes meanwhile */
 #models {
-  --hold: calc(70svh / var(--z));
+  --hold: calc(36svh / var(--z));
 }
 
 .models {
