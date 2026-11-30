@@ -3,22 +3,15 @@ import type { LayerKey } from './code';
 
 export const PRESET_INFO: Record<PresetName, { label: string; desc: string }> = {
   cosmos: { label: 'Cosmos', desc: 'The original. Violet nebula, teal aurora, cold starlight.' },
+  synthwave: { label: 'Synthwave', desc: 'Neon horizon on an endless grid.' },
   ember: { label: 'Ember', desc: 'Molten nebula and warm beams at dusk.' },
   abyss: { label: 'Abyss', desc: 'God rays through deep ocean water.' },
-  synthwave: { label: 'Synthwave', desc: 'Neon horizon on an endless grid.' },
-  graphite: { label: 'Graphite', desc: 'Monochrome and quiet, made for product UIs.' },
-  daybreak: { label: 'Daybreak', desc: 'Sunrise: peach, rose and lilac. Light first.' },
-  sunset: { label: 'Sunset', desc: 'Hot red and orange against electric blue. Light first.' },
-  horizon: { label: 'Horizon', desc: 'Gold and coral under a rising blue. Light first.' },
-  iris: { label: 'Iris', desc: 'Magenta, violet and cyan petals. Light first.' },
-  mirage: { label: 'Mirage', desc: 'Turquoise and emerald, gold and coral. Light first.' },
-  flamingo: { label: 'Flamingo', desc: 'A pink evening on a warm coast. Light first.' },
-  mango: { label: 'Mango', desc: 'Golden hour over the water. Light first.' },
-  afterglow: { label: 'Afterglow', desc: 'A red ember on the sea, neon pink and blue. Light first.' },
-  polar: { label: 'Polar', desc: 'White light, pale blue, lilac and rose. Light first.' },
-  blossom: { label: 'Blossom', desc: 'Cherry blossom pinks and lavender. Light first.' },
-  lagoon: { label: 'Lagoon', desc: 'Turquoise water and dancing sunlight. Light first.' },
-  porcelain: { label: 'Porcelain', desc: 'Warm whites and soft grays for product UIs. Light first.' },
+  afterglow: { label: 'Afterglow', desc: 'A sunset at night: a red ember on the sea, neon pink.' },
+  sunset: { label: 'Sunset', desc: 'Hot red and orange against electric blue.' },
+  mango: { label: 'Mango', desc: 'A sunset: golden hour over the water.' },
+  lagoon: { label: 'Lagoon', desc: 'Turquoise water and dancing sunlight.' },
+  iris: { label: 'Iris', desc: 'Magenta, violet and cyan petals.' },
+  polar: { label: 'Polar', desc: 'White light, pale blue, lilac and rose.' },
 };
 
 /** the mesh of every preset, resolved */

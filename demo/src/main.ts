@@ -169,11 +169,74 @@ function apply(options: { pulse?: boolean } = {}) {
   }
 }
 
-function setPreset(name: PresetName) {
+function switchPreset(name: PresetName) {
   const models = state.models;
   state = fresh({ preset: name, theme: themeChoice ?? undefined, quality: state.quality });
   state.models = models;
   apply({ pulse: true });
+}
+
+// ---------- the warp between two presets ----------
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+/** a warp is under way: the last preset asked for waits for it */
+let warping: Promise<void> | null = null;
+let queued: { name: PresetName; from?: Element } | null = null;
+
+/**
+ * Changing presets goes through a warp: the new sky's colors open from the button, light streaks
+ * past its name while the sky changes behind, then it clears and the new sky is there.
+ */
+function setPreset(name: PresetName, from?: Element) {
+  if (name === state.preset && !warping) return;
+  if (warping) {
+    queued = { name, from };
+    return;
+  }
+  warping = warp(name, from).finally(() => {
+    warping = null;
+    const next = queued;
+    queued = null;
+    if (next && next.name !== state.preset) setPreset(next.name, next.from);
+  });
+}
+
+async function warp(name: PresetName, from?: Element) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const next = fresh({ preset: name, theme: themeChoice ?? undefined });
+  const dark = next.theme === 'auto' ? mqDark.matches : next.theme === 'dark';
+  const palette = dark ? next.palette.dark : next.palette.light;
+  const box = from?.getBoundingClientRect();
+  const x = box ? box.left + box.width / 2 : innerWidth / 2;
+  const y = box ? box.top + box.height / 2 : innerHeight / 2;
+
+  const veil = document.createElement('div');
+  veil.className = 'warp';
+  veil.setAttribute('aria-hidden', 'true');
+  veil.toggleAttribute('data-ink', !dark && skyLight(palette, next.mesh) >= 0.72);
+  veil.toggleAttribute('data-still', still);
+  veil.style.setProperty('--x', `${x}px`);
+  veil.style.setProperty('--y', `${y}px`);
+  veil.style.setProperty('--glow', palette.glow);
+  veil.style.background = swatch(palette, next.mesh.enabled ? next.mesh : PRESET_MESH[name]);
+  veil.innerHTML =
+    '<div class="warp-rays"></div><div class="warp-rays warp-rays--late"></div>' +
+    '<div class="warp-text"><span class="warp-core"><i></i><i></i><b></b></span>' +
+    `<p class="warp-name"></p><p class="warp-desc"></p></div>`;
+  veil.querySelector('.warp-name')!.textContent = PRESET_INFO[name].label;
+  veil.querySelector('.warp-desc')!.textContent = PRESET_INFO[name].desc;
+  document.body.append(veil);
+
+  // covered: the sky changes behind
+  await Promise.race([new Promise((r) => veil.addEventListener('animationend', r, { once: true })), wait(still ? 250 : 800)]);
+  const shown = performance.now();
+  switchPreset(name);
+  await frames();
+  await wait(Math.max(0, (still ? 150 : 650) - (performance.now() - shown)));
+  veil.classList.add('warp--out');
+  await wait(still ? 250 : 750);
+  veil.remove();
 }
 
 themeToggle.addEventListener('click', () => {
@@ -294,14 +357,15 @@ function renderLayers() {
 // ---------- presets ----------
 
 const presetList = $('#preset-list');
+const presetListDark = $('#preset-list-dark');
 const presetButtons = presetNames.map((name) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'preset';
   b.dataset.preset = name;
   b.innerHTML = `<span class="preset-swatch"></span><span class="preset-name">${PRESET_INFO[name].label}</span><span class="preset-desc">${PRESET_INFO[name].desc}</span>`;
-  b.addEventListener('click', () => setPreset(name));
-  presetList.append(b);
+  b.addEventListener('click', () => setPreset(name, b));
+  (presets[name].theme === 'light' ? presetList : presetListDark).append(b);
   return b;
 });
 function renderPresets() {

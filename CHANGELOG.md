@@ -3,8 +3,9 @@
 ## Unreleased
 
 - **Gradient mesh**: `mesh`, a new layer for both themes. Up to six vivid colors melt into each other, wander and flow, with folds of light like silk. Four layouts or your own points, its own colors per theme (`palette.mesh`), and a night that shows between them in the dark theme. Colors are mixed in OKLab, so hot and cold meet through a clean color instead of gray.
-- **New presets**: `horizon`, `iris`, `mirage` and `polar`. `sunset` is remade with the mesh.
-- **Sunsets**: three new layers, `sun` (a blazing glare that blooms when it touches the sea, with a flock of birds now and then), `clouds` (a deck lit by the sun with fine ripples, broken puffs and wisps, cumulus towering on the horizon) and `sea` (waves that mirror everything above), and three presets made of them: `flamingo`, `mango` and `afterglow`. They work over any preset.
+- **Ten presets**: five dark first (`cosmos`, `synthwave`, `ember`, `abyss` and `afterglow`, a sunset at night) and five light first (`sunset`, remade with the mesh, `mango`, a sunset, `lagoon`, `iris` and `polar`). `graphite`, `daybreak`, `blossom` and `porcelain` are gone, as are the short-lived `horizon`, `mirage` and `flamingo`: asking for one gives the closest (`renamedPresets` lists them).
+- The playground site changes presets through a warp: the new sky opens from the card, light streaks past its name, then it clears.
+- **Sunsets**: three new layers, `sun` (a blazing glare that blooms when it touches the sea, with a flock of birds now and then), `clouds` (a deck lit by the sun with fine ripples, broken puffs and wisps, cumulus towering on the horizon) and `sea` (waves that mirror everything above), and two presets made of them, `mango` and `afterglow`. They work over any preset.
 - A gradient mesh is also painted in CSS: the sky shows its colors before its first frame.
 - **Faster, every preset**: the noise is read at an explicit level (`EXT_shader_texture_lod`), so the layers that are off are really skipped. Under Chrome on Windows the shader ran every branch for every pixel: a frame of `cosmos` at 1080p went from 26 to 13 ms of GPU time on an Intel HD 630, `daybreak` from 30 to 17. Clouds read their fine octaves only where they can make a difference.
 - `meshColors()` and `meshLayouts` are exported.

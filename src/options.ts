@@ -7,6 +7,7 @@ import type {
   MeshPoint,
   ModelOptions,
   Palette,
+  PresetName,
   PaletteOverrides,
   QualityOptions,
   QualityPreset,
@@ -229,9 +230,27 @@ function palette(base: Palette, override: Partial<Palette> | undefined): Palette
   return out as unknown as Palette;
 }
 
+/** presets that were removed, and the one that comes closest */
+export const renamedPresets: Record<string, PresetName> = {
+  graphite: 'cosmos',
+  daybreak: 'sunset',
+  horizon: 'mango',
+  mirage: 'lagoon',
+  flamingo: 'mango',
+  blossom: 'iris',
+  porcelain: 'polar',
+};
+
+/** a preset by name; a removed one gives its closest, an unknown one cosmos */
+function presetName(name: string | undefined): PresetName {
+  if (!name) return 'cosmos';
+  if (name in presets) return name as PresetName;
+  return renamedPresets[name] ?? 'cosmos';
+}
+
 export function getPreset(preset: DeepSkyOptions['preset']): DeepSkyPreset {
   if (preset && typeof preset === 'object') return preset;
-  return (preset && presets[preset]) || presets.cosmos;
+  return presets[presetName(preset)];
 }
 
 /** Applies the preset and every default: the full, explicit version of some options */
@@ -242,9 +261,7 @@ export function normalizeOptions(options: DeepSkyOptions = {}): ResolvedOptions 
     preset:
       typeof options.preset === 'object'
         ? undefined
-        : options.preset && presets[options.preset]
-          ? options.preset
-          : 'cosmos',
+        : presetName(options.preset),
     theme: options.theme ?? preset.theme ?? defaults.theme,
     palette: {
       dark: palette(preset.palette.dark, options.palette?.dark),

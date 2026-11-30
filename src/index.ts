@@ -9,6 +9,7 @@ export {
   modelDefaults,
   normalizeOptions,
   qualities,
+  renamedPresets,
 } from './options';
 export { MATERIALS as modelMaterials, SHAPES as modelShapes } from './engine/protocol';
 export type * from './types';

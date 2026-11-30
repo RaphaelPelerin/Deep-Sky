@@ -15,7 +15,7 @@ export interface PlaygroundHost {
   state(): ResolvedOptions;
   /** mutate the state, then everything is re-applied and the panel refreshed */
   change(mutate: (s: ResolvedOptions) => void): void;
-  setPreset(name: PresetName): void;
+  setPreset(name: PresetName, from?: Element): void;
   isDark(): boolean;
   randomize(): void;
   reset(): void;
@@ -450,7 +450,7 @@ export function createPlayground(panel: HTMLElement, host: PlaygroundHost) {
     chip.type = 'button';
     const dot = h('i');
     chip.append(dot, PRESET_INFO[name].label);
-    chip.addEventListener('click', () => host.setPreset(name));
+    chip.addEventListener('click', () => host.setPreset(name, chip));
     syncs.push(() => {
       chip.setAttribute('aria-pressed', String(host.state().preset === name));
       dot.style.background = swatch(presets[name].palette[host.isDark() ? 'dark' : 'light'], PRESET_MESH[name]);

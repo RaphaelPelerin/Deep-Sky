@@ -3,22 +3,15 @@ export type Color = string;
 
 export type PresetName =
   | 'cosmos'
+  | 'synthwave'
   | 'ember'
   | 'abyss'
-  | 'synthwave'
-  | 'graphite'
-  | 'daybreak'
-  | 'sunset'
-  | 'horizon'
-  | 'iris'
-  | 'mirage'
-  | 'polar'
-  | 'flamingo'
-  | 'mango'
   | 'afterglow'
-  | 'blossom'
+  | 'sunset'
+  | 'mango'
   | 'lagoon'
-  | 'porcelain';
+  | 'iris'
+  | 'polar';
 
 export type Theme = 'dark' | 'light' | 'auto';
 

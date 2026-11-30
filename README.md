@@ -27,40 +27,26 @@ and 3D models lit by that sky. It renders in a Web Worker, so your app never dro
 - **Adapts to the device.** It measures its own frame time, lowers its resolution and then its frame rate on slower GPUs, backs off while your page runs long tasks, and pauses when off-screen.
 - **3D models, lit by the sky.** Drop in a glTF file or a built-in shape: the cursor light, the aurora and the nebula light it, shockwaves bend it. Chrome, glass, hologram, neon wire and more, with bloom and light shafts.
 - **Feels alive.** A light follows the cursor, stars swirl around it and link into constellations, clicks send shockwaves through the nebula, shooting stars cross the sky.
-- **Fully themeable.** Seventeen presets (twelve made for light pages), every color and every layer configurable live, with a smooth crossfade between dark and light themes.
+- **Fully themeable.** Ten presets, five for dark pages and five for light ones, each with a sunset, every color and every layer configurable live, with a smooth crossfade between dark and light themes.
 - **Works everywhere.** Vanilla JS, React, Vue, Svelte, Angular, a `<deep-sky>` tag or a `<script>` from a CDN. TypeScript types included.
 - **Polite by default.** Respects `prefers-reduced-motion`, is hidden from assistive tech, never blocks clicks, and falls back gracefully when WebGL or workers are missing.
 - **Small.** 29 kB gzipped, zero dependencies. The 3D layer (15 kB) is only downloaded by pages that use it.
 
 ## Presets
 
-Night skies:
+Five dark first:
 
-| ![Cosmos](.github/assets/cosmos.webp) | ![Ember](.github/assets/ember.webp) | ![Abyss](.github/assets/abyss.webp) | ![Synthwave](.github/assets/synthwave.webp) |
-| :--: | :--: | :--: | :--: |
-| `cosmos` (default) | `ember` | `abyss` | `synthwave` |
+| ![Cosmos](.github/assets/cosmos.webp) | ![Synthwave](.github/assets/synthwave.webp) | ![Ember](.github/assets/ember.webp) | ![Abyss](.github/assets/abyss.webp) | ![Afterglow](.github/assets/afterglow.webp) |
+| :--: | :--: | :--: | :--: | :--: |
+| `cosmos` (default) | `synthwave` | `ember` | `abyss` | `afterglow` (a sunset) |
 
-Skies painted by a gradient mesh, vivid colors that melt into each other and drift, each with its night:
+Five light first:
 
-| ![Sunset](.github/assets/sunset.webp) | ![Horizon](.github/assets/horizon.webp) | ![Iris](.github/assets/iris.webp) | ![Mirage](.github/assets/mirage.webp) |
-| :--: | :--: | :--: | :--: |
-| ![Sunset, dark](.github/assets/sunset-dark.webp) | ![Horizon, dark](.github/assets/horizon-dark.webp) | ![Iris, dark](.github/assets/iris-dark.webp) | ![Mirage, dark](.github/assets/mirage-dark.webp) |
-| `sunset` | `horizon` | `iris` | `mirage` |
+| ![Sunset](.github/assets/sunset.webp) | ![Mango](.github/assets/mango.webp) | ![Lagoon](.github/assets/lagoon.webp) | ![Iris](.github/assets/iris.webp) | ![Polar](.github/assets/polar.webp) |
+| :--: | :--: | :--: | :--: | :--: |
+| `sunset` | `mango` (a sunset) | `lagoon` | `iris` | `polar` |
 
-Sunsets on a warm coast, with a sun, clouds it lights and a sea that mirrors them. Pictures to look at: they ignore the pointer (`cursor: true`, `glow: true` and `click: 'shockwave'` bring it back):
-
-| ![Flamingo](.github/assets/flamingo.webp) | ![Mango](.github/assets/mango.webp) | ![Afterglow](.github/assets/afterglow.webp) |
-| :--: | :--: | :--: |
-| ![Flamingo, dark](.github/assets/flamingo-dark.webp) | ![Mango, dark](.github/assets/mango-dark.webp) | ![Afterglow, dark](.github/assets/afterglow-dark.webp) |
-| `flamingo` | `mango` | `afterglow` |
-
-Light first (soft colors gliding over bright paper, sunbeams and white sparkles):
-
-| ![Polar](.github/assets/polar.webp) | ![Daybreak](.github/assets/daybreak.webp) | ![Blossom](.github/assets/blossom.webp) | ![Lagoon](.github/assets/lagoon.webp) |
-| :--: | :--: | :--: | :--: |
-| `polar` | `daybreak` | `blossom` | `lagoon` |
-
-Plus two quiet ones for product UIs: `graphite` (dark) and `porcelain` (light). Every preset has a dark and a light palette, and `theme` picks one. Build your own in the [playground](https://deep-sky-omega.vercel.app) and copy the generated code.
+`afterglow` and `mango` are sunsets on a warm coast, with a sun, clouds it lights and a sea that mirrors them. They are pictures to look at and ignore the pointer (`cursor: true`, `glow: true` and `click: 'shockwave'` bring it back). `sunset`, `iris` and `polar` are painted by a gradient mesh. Every preset has a dark and a light palette, and `theme` picks one. The presets removed in 0.4.0 still work and give the closest one (`graphite` → `cosmos`, `daybreak` → `sunset`, `horizon` and `flamingo` → `mango`, `mirage` → `lagoon`, `blossom` → `iris`, `porcelain` → `polar`). Build your own in the [playground](https://deep-sky-omega.vercel.app) and copy the generated code.
 
 ## 3D models
 
@@ -284,7 +270,7 @@ Everything is optional. Layers accept `false` (hidden), `true` (shown with the p
 
 | Option | Type | Default | |
 | --- | --- | --- | --- |
-| `preset` | `'cosmos' \| 'ember' \| 'abyss' \| 'synthwave' \| 'graphite' \| 'daybreak' \| 'sunset' \| 'horizon' \| 'iris' \| 'mirage' \| 'polar' \| 'flamingo' \| 'mango' \| 'afterglow' \| 'blossom' \| 'lagoon' \| 'porcelain'` or a preset object | `'cosmos'` | Starting point for everything else |
+| `preset` | `'cosmos'` \| `'synthwave'` \| `'ember'` \| `'abyss'` \| `'afterglow'` \| `'sunset'` \| `'mango'` \| `'lagoon'` \| `'iris'` \| `'polar'` or a preset object | `'cosmos'` | Starting point for everything else |
 | `theme` | `'dark' \| 'light' \| 'auto'` | preset's, else `'dark'` | `auto` follows `prefers-color-scheme`; changes crossfade |
 | `palette` | `{ dark?: Partial<Palette>, light?: Partial<Palette> }` | preset's | See [palette](#palette) |
 | `speed` | `number` | `1` | Time multiplier, `0` freezes the motion |

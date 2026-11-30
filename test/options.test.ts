@@ -39,12 +39,14 @@ describe('normalizeOptions', () => {
   });
 
   it('takes the theme of a light-first preset unless told otherwise', () => {
-    expect(normalizeOptions({ preset: 'daybreak' }).theme).toBe('light');
-    expect(normalizeOptions({ preset: 'daybreak', theme: 'dark' }).theme).toBe('dark');
-    for (const name of ['sunset', 'blossom', 'lagoon', 'porcelain'] as const) {
+    expect(normalizeOptions({ preset: 'mango' }).theme).toBe('light');
+    expect(normalizeOptions({ preset: 'mango', theme: 'dark' }).theme).toBe('dark');
+    for (const name of ['sunset', 'mango', 'lagoon', 'iris', 'polar'] as const) {
       expect(normalizeOptions({ preset: name }).theme).toBe('light');
     }
-    expect(normalizeOptions({ preset: 'cosmos' }).theme).toBe('dark');
+    for (const name of ['cosmos', 'synthwave', 'ember', 'abyss', 'afterglow'] as const) {
+      expect(normalizeOptions({ preset: name }).theme).toBe('dark');
+    }
   });
 
   it('falls back to cosmos for a preset that no longer exists', () => {
@@ -53,9 +55,16 @@ describe('normalizeOptions', () => {
     expect(r.preset).toBe('cosmos');
   });
 
+  it('ten presets, five dark first and five light first, and the removed ones give the closest', () => {
+    expect(presetNames).toHaveLength(10);
+    expect(presetNames.filter((n) => presets[n].theme === 'light')).toHaveLength(5);
+    expect(normalizeOptions({ preset: 'flamingo' as never }).preset).toBe('mango');
+    expect(normalizeOptions({ preset: 'porcelain' as never }).palette).toEqual(normalizeOptions({ preset: 'polar' }).palette);
+  });
+
   it('finishes the light theme with daylight, per preset, and turns it off', () => {
     expect(normalizeOptions().daylight).toEqual({ enabled: true, contrast: 1, sheen: 1, bokeh: 1, split: 0 });
-    expect(normalizeOptions({ preset: 'porcelain' }).daylight).toMatchObject({ contrast: 0.5, sheen: 0.3 });
+    expect(normalizeOptions({ preset: 'polar' }).daylight).toMatchObject({ contrast: 0.5, sheen: 0.3 });
     expect(normalizeOptions({ daylight: { bokeh: 2 } }).daylight).toMatchObject({ enabled: true, bokeh: 2, sheen: 1 });
     const off = normalizeOptions({ daylight: false });
     expect(off.daylight.enabled).toBe(false);
@@ -104,10 +113,10 @@ describe('normalizeOptions', () => {
   });
 
   it('accepts a custom preset object', () => {
-    const r = normalizeOptions({ preset: { ...presets.graphite, speed: 2 } });
+    const r = normalizeOptions({ preset: { ...presets.ember, speed: 2 } });
     expect(r.preset).toBeUndefined();
     expect(r.speed).toBe(2);
-    expect(r.palette.dark.background).toBe(presets.graphite.palette.dark.background);
+    expect(r.palette.dark.background).toBe(presets.ember.palette.dark.background);
   });
 
   it('has a complete palette for every preset and theme', () => {
@@ -168,13 +177,13 @@ describe('sun, clouds and sea', () => {
   it('are off by default, on with a sunset', () => {
     const c = toEngineConfig(normalizeOptions());
     expect([c.sun[3], c.clouds[0], c.sea[0]]).toEqual([0, 0, 0]);
-    const s = toEngineConfig(normalizeOptions({ preset: 'flamingo' }));
+    const s = toEngineConfig(normalizeOptions({ preset: 'mango' }));
     expect(s.sun[3]).toBe(1);
     expect(s.clouds[0]).toBeGreaterThan(0);
-    expect(s.sea[0]).toBe(0.25);
+    expect(s.sea[0]).toBe(0.22);
     // they ignore the pointer
     expect([s.glow, s.lens, s.spotlight, s.field, s.parallax, s.click]).toEqual([0, 0, 0, 0, 0, 'none']);
-    expect(toEngineConfig(normalizeOptions({ preset: 'flamingo', sea: false })).sea[0]).toBe(0);
+    expect(toEngineConfig(normalizeOptions({ preset: 'mango', sea: false })).sea[0]).toBe(0);
   });
 
   it('turn on over any preset, with colors from its palette', () => {
@@ -186,7 +195,7 @@ describe('sun, clouds and sea', () => {
   });
 
   it('mix their kinds of cloud, and count their birds', () => {
-    expect(toEngineConfig(normalizeOptions({ preset: 'flamingo' })).cloudKinds).toEqual([0.85, 0.3]);
+    expect(toEngineConfig(normalizeOptions({ preset: 'mango' })).cloudKinds).toEqual([0.2, 0.85]);
     expect(toEngineConfig(normalizeOptions({ clouds: { ripples: 5, puffs: -1 } })).cloudKinds).toEqual([1, 0]);
     expect(toEngineConfig(normalizeOptions({ preset: 'afterglow' })).birds).toBe(6);
     expect(toEngineConfig(normalizeOptions({ preset: 'afterglow', sun: false })).birds).toBe(0);
