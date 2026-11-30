@@ -483,4 +483,4 @@ Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Raphael Pellerin
+[MIT](LICENSE) © 2026 Raphael Pelerin
