@@ -627,14 +627,7 @@ pre {
     opacity 0.25s;
 }
 
-.layer:hover,
-.layer.active {
-  border-color: color-mix(in oklab, var(--dot, var(--accent)) 60%, transparent);
-  background: color-mix(in oklab, var(--dot, var(--accent)) 10%, var(--glass));
-  transform: translateY(-2px);
-}
-
-.layer.off:not(.active, :hover) {
+.layer.off {
   opacity: 0.55;
 }
 
