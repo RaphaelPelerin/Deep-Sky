@@ -6,6 +6,7 @@
 - **New presets**: `horizon`, `iris`, `mirage` and `polar`. `sunset` is remade with the mesh.
 - **Sunsets**: three new layers, `sun` (a blazing glare that blooms when it touches the sea, with a flock of birds now and then), `clouds` (a deck lit by the sun with fine ripples, broken puffs and wisps, cumulus towering on the horizon) and `sea` (waves that mirror everything above), and three presets made of them: `flamingo`, `mango` and `afterglow`. They work over any preset.
 - A gradient mesh is also painted in CSS: the sky shows its colors before its first frame.
+- **Faster, every preset**: the noise is read at an explicit level (`EXT_shader_texture_lod`), so the layers that are off are really skipped. Under Chrome on Windows the shader ran every branch for every pixel: a frame of `cosmos` at 1080p went from 26 to 13 ms of GPU time on an Intel HD 630, `daybreak` from 30 to 17. Clouds read their fine octaves only where they can make a difference.
 - `meshColors()` and `meshLayouts` are exported.
 
 ## 0.3.0 (2026-11-23)

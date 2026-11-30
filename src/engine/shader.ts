@@ -9,6 +9,18 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
  * shockwaves, light sweep, grain and vignette. Dark and light themes are two blends of the
  * same layers, cross-faded with uPointer.z.
  */
+/**
+ * Read first, before anything else in the fragment shader. The noise is read inside branches (the
+ * layers that are off are skipped): an ordinary read there needs derivatives, and to get them some
+ * compilers (Direct3D's, under Chrome on Windows) run every branch for every pixel. A read at an
+ * explicit level has no such need, and the branches are really skipped.
+ */
+export const FRAG_LOD = `#extension GL_EXT_shader_texture_lod : enable
+#define NOISE_READ(t, uv) texture2DLodEXT(t, uv, 0.0)
+`;
+export const FRAG_PLAIN = `#define NOISE_READ(t, uv) texture2D(t, uv)
+`;
+
 export const FRAG = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -60,7 +72,7 @@ vec4 noise4(vec2 p) {
   vec2 i = mod(floor(p), 256.0);
   vec2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return texture2D(uNoise, (i + f + 0.5) / 256.0);
+  return NOISE_READ(uNoise, (i + f + 0.5) / 256.0);
 }
 
 vec4 fbm4(vec2 p) {
@@ -138,20 +150,35 @@ vec3 meshSky(vec2 q, float aspect, float t) {
   return fromOklab(lab);
 }
 
-// cloud density: large soft shapes, the finer octaves folded into rounded puffs
-float cloudField(vec2 p) {
-  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-  float v = 0.5 * noise4(p).x;
+// cloud density: large soft shapes (two reads), then the finer octaves folded into rounded puffs
+// (three more). The coarse part alone, plus what the rest adds on average, is enough to light a
+// cloud or to know that no cloud can be there
+const mat2 ROT = mat2(0.8, -0.6, 0.6, 0.8);
+const float FINE_MEAN = 0.12;
+const float FINE_MAX = 0.3;
+float cloudCoarse(vec2 p) {
+  return 0.5 * noise4(p).x + 0.25 * noise4(ROT * p * 2.07 + vec2(3.1, 1.7)).y;
+}
+float cloudFine(vec2 p) {
+  mat2 rot = ROT;
   p = rot * p * 2.07 + vec2(3.1, 1.7);
-  v += 0.25 * noise4(p).y;
   p = rot * p * 2.11 + vec2(1.3, 4.9);
   vec4 n = noise4(p);
+  float v = 0.0;
   v += 0.135 * abs(2.0 * n.x - 1.0) + 0.03 * n.y;
   p = rot * p * 2.17 + vec2(5.7, 2.3);
   n = noise4(p);
   v += 0.07 * abs(2.0 * n.z - 1.0) + 0.02 * n.w;
   p = rot * p * 2.3 + vec2(2.9, 8.1);
   return v + 0.04 * abs(2.0 * noise4(p).x - 1.0);
+}
+// the sea mirrors the clouds through its waves: their coarse shapes are all it shows
+float detail = 1.0;
+float cloudField(vec2 p) {
+  return cloudCoarse(p) + (detail > 0.5 ? cloudFine(p) : FINE_MEAN);
+}
+float cloudLow(vec2 p) {
+  return cloudCoarse(p) + FINE_MEAN;
 }
 
 void main() {
@@ -271,6 +298,7 @@ void main() {
     float swell = uSea.y * depth;
     q = vec2(q.x + (wave.x - 0.5) * 0.018 * swell, hz + (hz - q.y) * 1.02 + (wave.y - 0.5) * 0.36 * swell * (0.3 + depth));
     q.y = hz + abs(q.y - hz);
+    detail = 0.0;
   }
   if (uMeshA.x > 0.0) ground = mix(uBg, meshSky(q, aspect, t), uMeshA.x);
   float up = max(q.y - hz, 0.0);
@@ -297,19 +325,29 @@ void main() {
     vec4 kind = noise4(cp * 0.11 + 17.0);
     float ripple = smoothstep(0.42, 0.6, kind.x + (uCloudsB.x - 0.3) * 0.45);
     float wisp = smoothstep(0.5, 0.66, kind.y) * (1.0 - ripple);
-    float field = cloudField(cp);
-    // ripples: rows of small cells, broken by the field
-    float rows = 0.5 + 0.5 * sin(cp.y * 4.2 + cp.x * 0.9 + field * 8.0);
-    float cells = cloudField(cp * vec2(3.4, 2.2) + 4.0);
-    field = mix(field, field * 0.5 + rows * cells * 0.75, ripple);
-    // streaks: stretched along the wind, thin and bright
-    field = mix(field, cloudField(vec2(cp.x * 0.35, cp.y * 2.4) + 9.0) * 1.08, wisp);
-    float d = field + patchy - low;
+    float coarse = cloudCoarse(cp);
+    float d = -1.0;
+    // plain clouds that cannot reach the threshold, whatever their fine octaves: clear sky
+    // (ripples reach at most half the field plus three quarters of their cells)
+    float reach = mix(coarse + FINE_MAX, (coarse + FINE_MAX) * 0.5 + 0.75 * 0.95, ripple);
+    if (wisp > 0.01 || mix(reach, 1.08, wisp) + patchy - low > 0.0) {
+      float field = coarse + (detail > 0.5 ? cloudFine(cp) : FINE_MEAN);
+      // ripples: rows of small cells, broken by the field
+      if (ripple > 0.01) {
+        float rows = 0.5 + 0.5 * sin(cp.y * 4.2 + cp.x * 0.9 + field * 8.0);
+        float cells = cloudLow(cp * vec2(3.4, 2.2) + 4.0);
+        field = mix(field, field * 0.5 + rows * cells * 0.75, ripple);
+      }
+      // streaks: stretched along the wind, thin and bright
+      if (wisp > 0.01) field = mix(field, cloudLow(vec2(cp.x * 0.35, cp.y * 2.4) + 9.0) * 1.08, wisp);
+      d = field + patchy - low;
+    }
     float deck = smoothstep(0.0, mix(0.26, 0.12, ripple), d) * (1.0 - 0.35 * wisp);
     if (deck > 0.003) {
       // two steps towards the sun: how much cloud the light goes through to get here
       vec2 to = normalize(vec2(-sv.x, 0.4 + max(sv.y, 0.0) * 0.5)) * 0.17;
-      float through = max(cloudField(cp + to) + patchy - low, 0.0) + 0.7 * max(cloudField(cp + to * 2.3) + patchy - low, 0.0);
+      float through = max(cloudLow(cp + to) + patchy - low, 0.0) * (detail > 0.5 ? 1.0 : 1.7);
+      if (detail > 0.5) through += 0.7 * max(cloudLow(cp + to * 2.3) + patchy - low, 0.0);
       float lit = exp(-through * 6.5) * (0.5 + 0.6 * smoothstep(0.32, 0.0, d));
       vec3 cloud = mix(shade, sunlit, clamp(lit * 1.25, 0.0, 1.0));
       // thin edges let the light of a sun behind them through
@@ -326,15 +364,19 @@ void main() {
       float room = smoothstep(0.62 - 0.3 * uCloudsB.y, 0.8, cluster);
       if (room > 0.01) {
         pp += 0.4 * (noise4(pp * 0.7 + 2.0).xy - 0.5);
-        float puff = cloudField(pp * 1.7);
-        // a flat base, a rounded top
+        // the outline with the coarse octaves first: where even the finest could not make a cloud,
+        // nothing more to read
+        float puffCoarse = cloudCoarse(pp * 1.7);
         float baseY = 0.1 + 0.3 * noise4(vec2(pp.x * 0.15, 3.0)).z;
+        float bound = room * 0.75 + (puffCoarse + FINE_MAX - 0.5) * 0.9 - abs((up - baseY - 0.03) * 3.2 - 0.18) * 1.6 + 0.08;
+        float puff = bound > 0.0 ? puffCoarse + (detail > 0.5 ? cloudFine(pp * 1.7) : FINE_MEAN) : 0.0;
+        // a flat base, a rounded top
         float rise = up - baseY + (puff - 0.5) * 0.045;
         float e = room * 0.75 + (puff - 0.5) * 0.9 - abs(rise * 3.2 - 0.18) * 1.6 - 0.15 * smoothstep(0.0, -0.03, rise) * 9.0;
         float body = smoothstep(0.0, 0.13, e);
-        if (body > 0.003) {
+        if (bound > 0.0 && body > 0.003) {
           vec2 to = normalize(-sv + vec2(1e-3, 0.0)) * 0.12;
-          float ahead = cloudField((pp + to) * 1.7);
+          float ahead = cloudLow((pp + to) * 1.7);
           // backlit near the sun: a dark core and a burning rim
           float rim = (1.0 - smoothstep(0.0, 0.22, e)) * near;
           // round: light on the top and on the side of the sun, a shaded belly
@@ -376,12 +418,13 @@ void main() {
         if (up > top + 0.09) continue;
         vec2 bp = vec2(x * (1.0 + 0.35 * fi) + fi * 11.0, up * 1.15) * (4.6 + 2.0 * fi) * uClouds.z - vec2(0.0, t * 0.006);
         bp += 0.35 * (noise4(bp * 0.8 + 3.7).xy - 0.5);
+        float amp = 0.12 + 0.5 * top;
         float puff = cloudField(bp);
-        float e = top - up + (puff - 0.5) * (0.12 + 0.5 * top);
+        float e = top - up + (puff - 0.5) * amp;
         float body = smoothstep(0.0, 0.012, e);
         if (body < 0.003) continue;
         vec2 to = normalize(-sv + vec2(1e-3, 0.02)) * 0.2;
-        float e2 = top - up - to.y * 0.1 + (cloudField(bp + to) - 0.5) * (0.12 + 0.5 * top);
+        float e2 = top - up - to.y * 0.1 + (cloudLow(bp + to) - 0.5) * amp;
         // the side that faces the sun, and the tops, under the open sky
         float lit = clamp(0.3 + (e - e2) * 13.0, 0.0, 1.0) * mix(1.15, 0.42, smoothstep(0.008, 0.16, e));
         // higher up, more light: their feet are in the shade of the rest

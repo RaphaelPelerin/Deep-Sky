@@ -8,7 +8,7 @@ import type {
   ModelLayerApi,
   RGB,
 } from './protocol';
-import { FRAG, VERT } from './shader';
+import { FRAG, FRAG_LOD, FRAG_PLAIN, VERT } from './shader';
 
 /**
  * The render engine: a WebGL shader (nebula, aurora, beams, light, shockwaves) and a 2D layer
@@ -418,7 +418,7 @@ export class Engine {
       return shader;
     };
     const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    const fs = compile(gl.FRAGMENT_SHADER, (gl.getExtension('EXT_shader_texture_lod') ? FRAG_LOD : FRAG_PLAIN) + FRAG);
     const prog = gl.createProgram();
     if (!vs || !fs || !prog) return false;
     gl.attachShader(prog, vs);
