@@ -146,6 +146,10 @@ export interface CloudsOptions extends Layer {
   speed?: number;
   /** cumulus towering on the horizon: their height, 0–2 (default 1, 0 = none) */
   towers?: number;
+  /** how much of the deck is fine ripples, a mackerel sky, 0–1 (default 0.3) */
+  ripples?: number;
+  /** broken cumulus floating at mid height, 0–1 (default 0.5, 0 = none) */
+  puffs?: number;
 }
 
 /** Water along the bottom: it mirrors everything above its horizon */

@@ -87,6 +87,7 @@ const UNIFORMS = [
   'uSun',
   'uSunC',
   'uClouds',
+  'uCloudsB',
   'uCloudLit',
   'uCloudDim',
   'uSea',
@@ -494,6 +495,7 @@ export class Engine {
     const [sx, sy, radius, shine, halo] = cfg.sun;
     gl.uniform4f(u.uSun, sx, sy, radius, shine);
     gl.uniform4f(u.uClouds, ...cfg.clouds);
+    gl.uniform2f(u.uCloudsB, cfg.cloudKinds[0], cfg.cloudKinds[1]);
     gl.uniform4f(u.uSea, cfg.sea[0], cfg.sea[1], cfg.sea[2], halo);
     gl.uniform4f(u.uSunC, p.sun[0], p.sun[1], p.sun[2], cfg.towers);
     gl.uniform3fv(u.uCloudLit, p.clouds[0]);

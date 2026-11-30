@@ -33,6 +33,7 @@ uniform vec4 uSunC;       // its color, w: cumulus towers on the horizon
 uniform vec4 uClouds;     // clouds: intensity, cover, scale, speed
 uniform vec3 uCloudLit;   // their side that faces the sun
 uniform vec3 uCloudDim;   // their side away from it
+uniform vec2 uCloudsB;    // clouds: share of fine ripples (mackerel sky), of floating puffs
 uniform vec4 uSea;        // sea: horizon height (0 = none), waves, glints; w: the sun's halo
 uniform vec4 uAuroraA;    // aurora: height, speed, waves, streaks
 uniform vec4 uAuroraB;    // aurora: curtains, tilt, edge
@@ -292,8 +293,19 @@ void main() {
     cp += 0.7 * (wide.xy - 0.5);
     // patches of them, and clear sky between
     float patchy = (wide.z - 0.5) * 0.34;
-    float d = cloudField(cp) + patchy - low;
-    float deck = smoothstep(0.0, 0.26, d);
+    // what kind of cloud is here: fine ripples (mackerel sky), soft masses, or thin streaks
+    vec4 kind = noise4(cp * 0.11 + 17.0);
+    float ripple = smoothstep(0.42, 0.6, kind.x + (uCloudsB.x - 0.3) * 0.45);
+    float wisp = smoothstep(0.5, 0.66, kind.y) * (1.0 - ripple);
+    float field = cloudField(cp);
+    // ripples: rows of small cells, broken by the field
+    float rows = 0.5 + 0.5 * sin(cp.y * 4.2 + cp.x * 0.9 + field * 8.0);
+    float cells = cloudField(cp * vec2(3.4, 2.2) + 4.0);
+    field = mix(field, field * 0.5 + rows * cells * 0.75, ripple);
+    // streaks: stretched along the wind, thin and bright
+    field = mix(field, cloudField(vec2(cp.x * 0.35, cp.y * 2.4) + 9.0) * 1.08, wisp);
+    float d = field + patchy - low;
+    float deck = smoothstep(0.0, mix(0.26, 0.12, ripple), d) * (1.0 - 0.35 * wisp);
     if (deck > 0.003) {
       // two steps towards the sun: how much cloud the light goes through to get here
       vec2 to = normalize(vec2(-sv.x, 0.4 + max(sv.y, 0.0) * 0.5)) * 0.17;
@@ -305,6 +317,34 @@ void main() {
       deck *= smoothstep(0.02, 0.16, up) * (1.0 - 0.25 * smoothstep(0.4, 0.9, up));
       ground = mix(ground, cloud, deck * uClouds.x * 0.92);
       clear *= 1.0 - deck * uClouds.x * 0.6;
+    }
+
+    // broken cumulus floating at mid height, in clusters with sky between them
+    if (uCloudsB.y > 0.0 && up > 0.05 && up < 0.62) {
+      vec2 pp = vec2((q.x - 0.5) * aspect * 2.6 + t * 0.012 * uClouds.w, up * 4.2) * uClouds.z;
+      float cluster = noise4(pp * vec2(0.32, 0.5) + 23.0).y;
+      float room = smoothstep(0.62 - 0.3 * uCloudsB.y, 0.8, cluster);
+      if (room > 0.01) {
+        pp += 0.4 * (noise4(pp * 0.7 + 2.0).xy - 0.5);
+        float puff = cloudField(pp * 1.7);
+        // a flat base, a rounded top
+        float baseY = 0.1 + 0.3 * noise4(vec2(pp.x * 0.15, 3.0)).z;
+        float rise = up - baseY + (puff - 0.5) * 0.045;
+        float e = room * 0.75 + (puff - 0.5) * 0.9 - abs(rise * 3.2 - 0.18) * 1.6 - 0.15 * smoothstep(0.0, -0.03, rise) * 9.0;
+        float body = smoothstep(0.0, 0.13, e);
+        if (body > 0.003) {
+          vec2 to = normalize(-sv + vec2(1e-3, 0.0)) * 0.12;
+          float ahead = cloudField((pp + to) * 1.7);
+          // backlit near the sun: a dark core and a burning rim
+          float rim = (1.0 - smoothstep(0.0, 0.22, e)) * near;
+          // round: light on the top and on the side of the sun, a shaded belly
+          float lit = clamp(0.25 + (puff - ahead) * 5.0 + rise * 2.6 + 0.35 * smoothstep(0.05, 0.3, e), 0.0, 1.0) * (1.0 - 0.55 * near);
+          vec3 cloud = mix(shade * mix(0.9, 0.68, near), sunlit, lit);
+          cloud += (1.0 - cloud) * min(uSunC.rgb * 1.2 + 0.15, 1.0) * rim * 1.4;
+          ground = mix(ground, cloud, body * uClouds.x);
+          clear *= 1.0 - body * 0.9;
+        }
+      }
     }
 
     // towers of cumulus standing on the horizon, their tops rounded and lit
@@ -365,22 +405,24 @@ void main() {
     float flat_ = length(sv * vec2(1.0, 1.07));
     float disc = smoothstep(r * 1.1, r * 0.8, flat_);
     // it burns through most of what passes in front of it
-    clear = mix(0.7, 1.0, clear);
+    clear = mix(0.78, 1.0, clear);
     float edge = sd / r;
-    float glow = 1.5 * exp(-edge * edge * 0.3) + 1.05 * exp(-edge * 0.5);
+    float glow = 2.3 * exp(-edge * edge * 0.22) + 1.5 * exp(-edge * 0.42) + 0.9 * exp(-sd * 2.2);
+    // a flat streak of glare along the horizon, as through a lens
+    glow += 0.7 * exp(-abs(sv.y) * 38.0 / (1.0 + edge * 0.08)) * exp(-abs(sv.x) * 2.4);
     float air = 0.5 * exp(-sd * 2.1) * (1.0 + 0.05 * sin(t * 0.5));
     // a band of lit haze on the horizon, brightest under the sun
     if (hz > 0.0) air += exp(-up * 11.0) * (0.1 + 0.42 * exp(-sv.x * sv.x * 2.2));
     // faint shafts between the clouds
     vec2 dir = sv / (sd + 1e-3);
-    air += 0.22 * smoothstep(0.5, 0.85, noise4(dir * 3.4 + vec2(t * 0.012, 4.0)).x) * exp(-sd * 2.8) * smoothstep(r, r * 3.0, sd);
+    air += 0.45 * smoothstep(0.45, 0.85, noise4(dir * 3.4 + vec2(t * 0.012, 4.0)).x) * exp(-sd * 2.8) * smoothstep(r, r * 3.0, sd);
     vec3 tint = uSunC.rgb;
     vec3 deep = tint * tint * vec3(1.0, 0.8, 0.85);
     // the lower the light, the more air it crosses
     vec3 low = mix(vec3(1.0, 0.72, 0.62), vec3(1.0), smoothstep(-r * 1.1, r * 0.9, sv.y));
     // its own color, not the sky's behind it: a red sun stays red at night
     ground *= 1.0 - mix(0.25, 0.75, uPointer.z) * disc * clear * sunOn;
-    vec3 light0 = tint * low * disc * mix(2.2, 2.4, uPointer.z) * clear
+    vec3 light0 = tint * low * disc * mix(4.2, 2.8, uPointer.z) * clear
       + mix(deep, tint, exp(-edge * 0.7)) * glow * (0.35 + 0.65 * clear) * uSea.w
       + deep * air * uSea.w;
     ground = 1.0 - (1.0 - ground) * exp(-light0 * uSun.w * mix(1.0, 0.85, uPointer.z));
@@ -394,10 +436,10 @@ void main() {
     ground += (1.0 - ground) * smoothstep(0.7, 0.92, wave.w) * (1.0 - depth) * 0.12;
     float path = exp(-pow((uv.x - uSun.x) * aspect / (0.1 + 0.42 * depth), 2.0));
     // a long path of light, broken by the crests
-    float glint = (smoothstep(0.5, 0.7, wave.z) + 0.14) * path * (1.0 - 0.3 * depth);
+    float glint = (smoothstep(0.5, 0.7, wave.z) * 0.9 + 0.16) * path * (1.0 - 0.6 * depth);
     // sparks of the sun on the crests, scattered around its path
-    glint += smoothstep(0.86, 0.96, wave.w) * exp(-pow((uv.x - uSun.x) * aspect / (0.3 + 0.8 * depth), 2.0)) * 0.9;
-    ground += (1.0 - ground) * uSunC.rgb * glint * uSea.z * min(uSun.w, 1.0) * 0.8;
+    glint += smoothstep(0.86, 0.96, wave.w) * (1.0 - 0.7 * depth) * 0.6 * exp(-pow((uv.x - uSun.x) * aspect / (0.3 + 0.8 * depth), 2.0)) * 0.9;
+    ground = 1.0 - (1.0 - ground) * exp(-min(uSunC.rgb * 1.15 + 0.1, 1.0) * glint * uSea.z * min(uSun.w, 1.0) * 1.6);
   }
 
   // dark theme: additive light over a deep background

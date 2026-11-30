@@ -391,24 +391,28 @@ export function mountDeepSky(
     root.style.position = (r.fixed ?? isPage) ? 'fixed' : 'absolute';
     root.style.zIndex = String(r.zIndex);
     root.style.backgroundColor = p.background;
+    // a gradient mesh is painted in CSS too: the sky shows its colors before its first frame
+    // (a large shader can take a few seconds to compile), and where WebGL is missing
+    const layout = Array.isArray(r.mesh.layout) ? r.mesh.layout : (meshLayouts[r.mesh.layout] ?? meshLayouts.diagonal);
+    const mesh = r.mesh.enabled
+      ? meshColors(p)
+          .map((color, i) => {
+            const { x, y, size = 1 } = layout[i] ?? {};
+            return x === undefined || y === undefined
+              ? ''
+              : `radial-gradient(${size * 60}% ${size * 60}% at ${x * 100}% ${y * 100}%, ${toRgba(color)}, transparent 75%)`;
+          })
+          .filter(Boolean)
+          .join(', ')
+      : '';
+    root.style.backgroundImage = mesh;
     if (fallback) {
       const [a, b, c] = p.nebula;
-      fallback.style.background = r.mesh.enabled
-        ? // its first layer on top: the last points are the widest
-          meshColors(p)
-            .map((color, i) => {
-              const layout = Array.isArray(r.mesh.layout) ? r.mesh.layout : (meshLayouts[r.mesh.layout] ?? meshLayouts.diagonal);
-              const { x, y, size = 1 } = layout[i] ?? {};
-              return x === undefined || y === undefined
-                ? ''
-                : `radial-gradient(${size * 60}% ${size * 60}% at ${x * 100}% ${y * 100}%, ${toRgba(color)}, transparent 75%)`;
-            })
-            .filter(Boolean)
-            .join(', ')
-        :
+      fallback.style.background =
+        mesh ||
         `radial-gradient(40% 40% at 20% 15%, ${toRgba(a, 0.35)}, transparent 70%), ` +
-        `radial-gradient(35% 35% at 85% 45%, ${toRgba(b, 0.3)}, transparent 70%), ` +
-        `radial-gradient(35% 35% at 45% 95%, ${toRgba(c, 0.22)}, transparent 70%)`;
+          `radial-gradient(35% 35% at 85% 45%, ${toRgba(b, 0.3)}, transparent 70%), ` +
+          `radial-gradient(35% 35% at 45% 95%, ${toRgba(c, 0.22)}, transparent 70%)`;
       if (isAnimated()) fallbackAnim?.play();
       else fallbackAnim?.pause();
     }

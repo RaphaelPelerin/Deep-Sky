@@ -45,6 +45,8 @@ export interface EngineConfig {
   clouds: [number, number, number, number];
   /** height of the cumulus on the horizon */
   towers: number;
+  /** share of fine ripples, of floating puffs */
+  cloudKinds: [number, number];
   /** birds per flock (0 = none) */
   birds: number;
   /** horizon height (0 = off), waves, glints */

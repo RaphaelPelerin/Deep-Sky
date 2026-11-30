@@ -204,6 +204,8 @@ const GROUPS: Group[] = [
       range('clouds.scale', 'Scale', 0.3, 3, 0.05),
       range('clouds.speed', 'Speed', 0, 4, 0.05),
       range('clouds.towers', 'Towers', 0, 2, 0.05),
+      range('clouds.ripples', 'Ripples', 0, 1, 0.05),
+      range('clouds.puffs', 'Puffs', 0, 1, 0.05),
     ],
   },
   {

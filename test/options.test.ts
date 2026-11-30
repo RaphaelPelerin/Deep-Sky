@@ -184,6 +184,13 @@ describe('sun, clouds and sea', () => {
     expect(c.palettes.dark.sun).toEqual(c.palettes.dark.glow);
     expect(c.palettes.dark.clouds[1]).toEqual(c.palettes.dark.nebula[0]);
   });
+
+  it('mix their kinds of cloud, and count their birds', () => {
+    expect(toEngineConfig(normalizeOptions({ preset: 'flamingo' })).cloudKinds).toEqual([0.85, 0.3]);
+    expect(toEngineConfig(normalizeOptions({ clouds: { ripples: 5, puffs: -1 } })).cloudKinds).toEqual([1, 0]);
+    expect(toEngineConfig(normalizeOptions({ preset: 'afterglow' })).birds).toBe(6);
+    expect(toEngineConfig(normalizeOptions({ preset: 'afterglow', sun: false })).birds).toBe(0);
+  });
 });
 
 describe('toOklab', () => {
