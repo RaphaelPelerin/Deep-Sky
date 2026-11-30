@@ -407,6 +407,11 @@ void main() {
     // it burns through most of what passes in front of it
     clear = mix(0.78, 1.0, clear);
     float edge = sd / r;
+    // touching the sea, the sun goes through the most air and water mist: it blooms, its round
+    // edge melts into its own glare, and a pool of light spreads on the horizon
+    float touch = hz > 0.0 ? smoothstep(r * 3.2, r * 0.4, uSun.y - hz) : 0.0;
+    float bloom = (1.6 + 3.4 * touch) * exp(-edge * edge * mix(0.95, 0.5, touch));
+    bloom += touch * 2.2 * exp(-abs(sv.y) * 16.0) * exp(-abs(sv.x) / (r * 4.5));
     float glow = 2.3 * exp(-edge * edge * 0.22) + 1.5 * exp(-edge * 0.42) + 0.9 * exp(-sd * 2.2);
     // a flat streak of glare along the horizon, as through a lens
     glow += 0.7 * exp(-abs(sv.y) * 38.0 / (1.0 + edge * 0.08)) * exp(-abs(sv.x) * 2.4);
@@ -421,9 +426,10 @@ void main() {
     // the lower the light, the more air it crosses
     vec3 low = mix(vec3(1.0, 0.72, 0.62), vec3(1.0), smoothstep(-r * 1.1, r * 0.9, sv.y));
     // its own color, not the sky's behind it: a red sun stays red at night
-    ground *= 1.0 - mix(0.25, 0.75, uPointer.z) * disc * clear * sunOn;
+    ground *= 1.0 - mix(0.25, 0.75, uPointer.z) * disc * clear * sunOn * (1.0 - 0.6 * touch);
     vec3 light0 = tint * low * disc * mix(4.2, 2.8, uPointer.z) * clear
       + mix(deep, tint, exp(-edge * 0.7)) * glow * (0.35 + 0.65 * clear) * uSea.w
+      + min(tint * 1.1 + 0.08, 1.0) * bloom * (0.45 + 0.55 * clear) * mix(1.0, 0.7, uPointer.z)
       + deep * air * uSea.w;
     ground = 1.0 - (1.0 - ground) * exp(-light0 * uSun.w * mix(1.0, 0.85, uPointer.z));
   }
@@ -435,6 +441,10 @@ void main() {
     // thin lines of light where a ripple faces the sky
     ground += (1.0 - ground) * smoothstep(0.7, 0.92, wave.w) * (1.0 - depth) * 0.12;
     float path = exp(-pow((uv.x - uSun.x) * aspect / (0.1 + 0.42 * depth), 2.0));
+    float r0 = uSun.z * min(1.0, aspect * 1.25);
+    float touching = smoothstep(r0 * 3.2, r0 * 0.4, uSun.y - hz) * min(uSun.w, 1.0);
+    float pool = exp(-pow((uv.x - uSun.x) * aspect / (r0 * 2.2 + 0.25 * depth), 2.0)) * exp(-depth * 5.0) * touching;
+    ground = 1.0 - (1.0 - ground) * exp(-min(uSunC.rgb * 1.15 + 0.1, 1.0) * pool * (0.8 + 1.4 * smoothstep(0.35, 0.7, wave.z)) * mix(2.2, 1.4, uPointer.z));
     // a long path of light, broken by the crests
     float glint = (smoothstep(0.5, 0.7, wave.z) * 0.9 + 0.16) * path * (1.0 - 0.6 * depth);
     // sparks of the sun on the crests, scattered around its path
