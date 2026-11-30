@@ -142,6 +142,37 @@ function makeCanvas(w: number, h: number): AnyCanvas {
 const css = (c: RGB) =>
   `${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)}`;
 
+/** how long a new look takes to morph in (s) */
+const MORPH = 1.6;
+/** settings that apply at once: they are not part of the look */
+const AT_ONCE = new Set(['palettes', 'models', 'scale', 'minScale', 'fps', 'adaptive', 'click', 'intro']);
+
+/**
+ * The look on its way from `a` to `b`: colors blend, layers fade in and out, points and the sun
+ * glide to their new places. Numbers and lists of numbers are blended, everything else switches
+ * halfway (or at once, for what is not part of the look).
+ */
+export function blendConfig(a: EngineConfig, b: EngineConfig, t: number): EngineConfig {
+  const out = { ...b } as Record<string, unknown>;
+  const from = a as unknown as Record<string, unknown>;
+  for (const [key, to] of Object.entries(b)) {
+    if (AT_ONCE.has(key)) continue;
+    const was = from[key];
+    if (typeof to === 'number' && typeof was === 'number') {
+      out[key] = was + (to - was) * t;
+    } else if (Array.isArray(to) && Array.isArray(was) && to.length === was.length && to.every((v) => typeof v === 'number')) {
+      out[key] = to.map((v: number, i) => (was[i] as number) + (v - (was[i] as number)) * t);
+    } else if (t < 0.5) {
+      out[key] = was;
+    }
+  }
+  out.palettes = {
+    dark: mixPalette(a.palettes.dark, b.palettes.dark, t),
+    light: mixPalette(a.palettes.light, b.palettes.light, t),
+  };
+  return out as unknown as EngineConfig;
+}
+
 function mixPalette(a: EnginePalette, b: EnginePalette, t: number): EnginePalette {
   const mix = (x: RGB, y: RGB): RGB => [
     x[0] + (y[0] - x[0]) * t,
@@ -185,6 +216,8 @@ export class Engine {
   private darkMix: number;
   private palette: EnginePalette;
   private paletteMix = -1;
+  /** a new look on its way: what was shown when it came, where it goes, since when */
+  private morph: { from: EngineConfig; to: EngineConfig; start: number } | null = null;
   private animated: boolean;
   private visible = true;
   private sized = false;
@@ -276,7 +309,7 @@ export class Engine {
   handle(msg: EngineMessage) {
     switch (msg.type) {
       case 'config':
-        this.setConfig(msg.config);
+        this.setConfig(msg.config, !!msg.morph);
         break;
       case 'resize':
         this.resize(msg.w, msg.h, msg.dpr);
@@ -558,6 +591,13 @@ export class Engine {
       const dt = t - this.last;
       this.last = t;
       this.time += Math.min(dt, 0.1) * this.cfg.speed;
+      if (this.morph) {
+        const p = Math.min(1, (t - this.morph.start) / MORPH);
+        const e = p * p * (3 - 2 * p);
+        this.cfg = p >= 1 ? this.morph.to : blendConfig(this.morph.from, this.morph.to, e);
+        this.paletteMix = -1;
+        if (p >= 1) this.morph = null;
+      }
       const busy = t < this.busyUntil;
       const active = t - this.lastPointer < 5;
       // particles: 60 fps while the pointer moves, the grid scrolls (30 fps makes it judder)
@@ -674,8 +714,11 @@ export class Engine {
     this.statGl = 0;
   }
 
-  private setConfig(cfg: EngineConfig) {
+  private setConfig(cfg: EngineConfig, morph = false) {
     const prev = this.cfg;
+    // what is on screen now, even halfway through another change
+    const shown = this.cfg;
+    this.morph = null;
     this.cfg = cfg;
     this.paletteMix = -1;
     const tints = (c: EngineConfig) =>
@@ -689,7 +732,13 @@ export class Engine {
     if (cfg.meteors !== prev.meteors) this.nextMeteor = this.time + 0.5;
     this.models?.configure(cfg.models);
     if (this.sized) this.fitStars();
-    if (!this.running) this.renderStatic();
+    if (!this.running) {
+      this.renderStatic();
+    } else if (morph) {
+      // a running sky morphs into its new look instead of jumping
+      this.morph = { from: shown, to: cfg, start: this.now() };
+      this.cfg = blendConfig(shown, cfg, 0);
+    }
   }
 
   private resize(w: number, h: number, dpr: number) {

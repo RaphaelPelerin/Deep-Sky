@@ -365,6 +365,7 @@ The sky is vivid in both themes: put white text on it. Colors with the same inde
 const sky = createDeepSky(element, options);
 
 sky.set({ theme: 'light' });        // merge options, applied live
+sky.set({ preset: 'mango' });       // a new preset morphs in over a second and a half
 sky.set(allOptions, true);          // replace them all
 sky.pulse();                        // diagonal light sweep, e.g. on route changes
 sky.burst(x, y, 'shockwave');       // click effect at a point (px, relative to the container)

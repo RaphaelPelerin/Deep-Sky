@@ -169,7 +169,8 @@ export interface EngineInit {
 /** controller → engine */
 export type EngineMessage =
   | ({ type: 'init'; gl: OffscreenCanvas; fx: OffscreenCanvas } & EngineInit)
-  | { type: 'config'; config: EngineConfig }
+  /** morph: the look changes over a moment (a new preset) instead of at once (a slider) */
+  | { type: 'config'; config: EngineConfig; morph?: boolean }
   | { type: 'resize'; w: number; h: number; dpr: number }
   | { type: 'pointer'; x: number; y: number; inside: boolean }
   | { type: 'click'; x: number; y: number; effect?: 'shockwave' | 'ring' }

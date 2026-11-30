@@ -567,9 +567,13 @@ export function mountDeepSky(
   const set = (next: DeepSkyOptions, replace = false) => {
     if (destroyed) return;
     const hadStats = !!opts.onStats;
+    const was = opts.preset;
     opts = replace ? { ...next } : mergeOptions(opts, next);
     r = normalizeOptions(opts);
-    send({ type: 'config', config: engineConfig() });
+    // a new preset (a name or an object) morphs in; anything else applies at once, so that
+    // sliders follow the hand
+    const morph = (opts.preset ?? 'cosmos') !== (was ?? 'cosmos');
+    send({ type: 'config', config: engineConfig(), morph });
     lastPlaces = '';
     watchAnchors();
     send({ type: 'theme', dark: isDark() });
