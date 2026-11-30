@@ -604,157 +604,17 @@ addEventListener('drop', (e) => {
   dropHint.classList.remove('show');
   void loadFile(e.dataTransfer?.files[0]);
 });
-// ---------- sections hold still for a moment once in full view ----------
-
-const NAV = 64;
-const holds = [...document.querySelectorAll<HTMLElement>('.hold')];
-let holdFrame = 0;
-/**
- * Each section sticks while the space after it in its track scrolls by: centered below the nav
- * when it fits the screen, else once its end is in view.
- */
-function layoutHolds() {
-  holdFrame = 0;
-  // the small viewport on phones: steady while the address bar comes and goes
-  const h = document.documentElement.clientHeight;
-  const room = h - NAV;
-  // big screens zoom the page content: measures come in screen pixels, styles take its own
-  const z = parseFloat(getComputedStyle(document.querySelector('main')!).zoom) || 1;
-  for (const track of holds) {
-    const section = track.firstElementChild as HTMLElement;
-    const top = section.getBoundingClientRect().top;
-    // what the section shows: its children, side by side or stacked
-    const boxes = [...section.children].map((c) => c.getBoundingClientRect());
-    const start = Math.min(...boxes.map((b) => b.top)) - top;
-    const content = Math.max(...boxes.map((b) => b.bottom)) - top - start;
-    const fits = content <= room - 48;
-    const stick = Math.round(fits ? NAV + (room - content) / 2 - start : h - 32 - start - content);
-    track.classList.add('holding');
-    track.style.setProperty('--stick', `${stick / z}px`);
-    // links land halfway through a centered hold (80px: the page's scroll-padding-top), and at
-    // the start of a taller section
-    const hold = (track.offsetHeight - section.offsetHeight) * z;
-    track.style.scrollMarginTop = fits ? `${(stick - 80 - hold / 2) / z}px` : '';
-  }
-}
-const onHoldChange = () => (holdFrame ||= requestAnimationFrame(layoutHolds));
-const holdObserver = new ResizeObserver(onHoldChange);
-for (const track of holds) holdObserver.observe(track.firstElementChild!);
-addEventListener('resize', onHoldChange);
-layoutHolds();
-
-// ---------- the page settles on a section ----------
-
-/** a quick glide, cut short by any wheel, touch or key */
-let glide = 0;
-function glideTo(top: number) {
-  cancelAnimationFrame(glide);
-  const from = scrollY;
-  const to = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
-  const distance = to - from;
-  if (Math.abs(distance) < 2) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    scrollTo({ top: to, behavior: 'instant' });
-    return;
-  }
-  const duration = Math.min(520, Math.max(260, Math.abs(distance) * 0.35));
-  const start = performance.now();
-  gliding = true;
-  const step = (now: number) => {
-    const p = Math.min(1, (now - start) / duration);
-    // fast at first, soft landing
-    const e = 1 - Math.pow(1 - p, 3);
-    scrollTo({ top: from + distance * e, behavior: 'instant' });
-    if (p < 1) glide = requestAnimationFrame(step);
-    else setTimeout(() => (gliding = false), 60);
-  };
-  glide = requestAnimationFrame(step);
-}
-let gliding = false;
-const stopGlide = () => {
-  if (!gliding) return;
-  cancelAnimationFrame(glide);
-  gliding = false;
-};
-for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, stopGlide, { passive: true });
-
-/** where each section is in place: from the moment it sticks to the moment it leaves */
-function rests(): [number, number][] {
-  const list: [number, number][] = [[0, 0]];
-  for (const track of holds) {
-    const section = track.firstElementChild as HTMLElement;
-    const t = track.getBoundingClientRect();
-    const s = section.getBoundingClientRect();
-    const stick = parseFloat(track.style.getPropertyValue('--stick')) || 0;
-    const z = parseFloat(getComputedStyle(document.querySelector('main')!).zoom) || 1;
-    const start = t.top + scrollY - stick * z;
-    list.push([start, start + t.height - s.height]);
-  }
-  const end = document.documentElement.scrollHeight - innerHeight;
-  list.push([end, end]);
-  return list;
-}
-
-let lastY = scrollY;
-let heading = 1;
-let touching = false;
-let settle = 0;
-addEventListener('touchstart', () => (touching = true), { passive: true });
-addEventListener('touchend', () => {
-  touching = false;
-  onSettle();
-}, { passive: true });
-function onSettle() {
-  clearTimeout(settle);
-  settle = window.setTimeout(() => {
-    if (touching || gliding) return;
-    const y = scrollY;
-    const list = rests();
-    if (list.some(([a, b]) => y >= a - 2 && y <= b + 2)) return;
-    // between two rests: on to the next one, unless barely left the last
-    const after = list.findIndex(([a]) => a > y);
-    if (after <= 0) return;
-    const leave = list[after - 1][1];
-    const come = list[after][0];
-    const progress = (y - leave) / (come - leave);
-    const onward = heading > 0 ? progress > 0.2 : progress > 0.8;
-    glideTo(onward ? come : leave);
-  }, 160);
-}
-addEventListener('scroll', () => {
-  const y = scrollY;
-  if (y !== lastY) heading = y > lastY ? 1 : -1;
-  lastY = y;
-  if (!gliding) onSettle();
-}, { passive: true });
-
-// links to a section glide there quickly too
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
-  const target = link.hash.length > 1 ? document.getElementById(link.hash.slice(1)) : null;
-  if (!target) continue;
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    // where the browser would land (scroll margins and padding), found without moving
-    const from = scrollY;
-    target.scrollIntoView({ behavior: 'instant', block: 'start' });
-    const to = scrollY;
-    scrollTo({ top: from, behavior: 'instant' });
-    history.replaceState(null, '', link.hash);
-    glideTo(to);
-  });
-}
-
 const showcaseTrack = $('#models');
 const showcaseEl = $('.models');
 
-// the model materializes as the section scrolls in and while it holds still,
+// the model materializes as the section scrolls in,
 // and dissolves as it scrolls out
 let revealFrame = 0;
 function trackReveal() {
   revealFrame = 0;
   const h = innerHeight;
   const r = showcaseTrack.getBoundingClientRect();
-  // scroll distance the section holds still
+  // scroll distance the section holds still (none now: the page scrolls freely)
   const pin = r.height - showcaseEl.offsetHeight;
   const arrive = (0.6 * h - r.top) / (0.4 * h + 0.5 * pin);
   const leave = (r.bottom / h - 0.3) / 0.45;
