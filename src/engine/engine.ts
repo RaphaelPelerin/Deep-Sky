@@ -36,6 +36,15 @@ interface Star {
   tint: number;
 }
 
+interface Bird {
+  x: number;
+  y: number;
+  vx: number;
+  size: number;
+  phase: number;
+  beat: number;
+}
+
 interface Meteor {
   x: number;
   y: number;
@@ -223,6 +232,8 @@ export class Engine {
   /** constellation segments by opacity level, x1 y1 x2 y2 each */
   private readonly links: number[][] = Array.from({ length: LINK_LEVELS }, () => []);
   private nextMeteor = 2;
+  private birds: Bird[] = [];
+  private nextFlock = 3;
   private sprites: AnyCanvas[] = [];
   private spriteKey = '';
   private frameTimes = 0;
@@ -863,6 +874,60 @@ export class Engine {
     }
   }
 
+  /** a few birds gliding far away, flapping now and then; a new flock every half minute */
+  private renderBirds(ctx: Ctx2D, k: number, pal: EnginePalette) {
+    const pace = k * Math.max(0, this.cfg.speed);
+    if (k > 0 && this.time > this.nextFlock && !this.birds.length) {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const n = Math.max(1, Math.round(this.cfg.birds * (0.6 + Math.random() * 0.8)));
+      const y = this.h * (0.2 + Math.random() * 0.35);
+      const scale = Math.min(1.4, Math.max(0.7, this.h / 800));
+      for (let i = 0; i < n; i++) {
+        // a loose V
+        const row = Math.ceil(i / 2);
+        const side = i % 2 ? 1 : -1;
+        this.birds.push({
+          x: (dir > 0 ? -40 : this.w + 40) - dir * row * (26 + Math.random() * 14) * scale,
+          y: y + side * row * (14 + Math.random() * 10) * scale + Math.random() * 6,
+          vx: dir * (0.55 + Math.random() * 0.1) * scale,
+          size: (6 + Math.random() * 3) * scale,
+          phase: Math.random() * 6.3,
+          beat: 0.16 + Math.random() * 0.05,
+        });
+      }
+      this.nextFlock = this.time + 22 + Math.random() * 18;
+    }
+    // dark against the sky by day, against the glow at night
+    const [r, g, b] = pal.clouds[1];
+    const ink = this.darkMix > 0.5 ? 'rgb(8,4,14)' : `rgb(${Math.round(r * 90)},${Math.round(g * 70)},${Math.round(b * 110)})`;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.82;
+    ctx.strokeStyle = ink;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = this.birds.length - 1; i >= 0; i--) {
+      const bird = this.birds[i];
+      bird.x += bird.vx * pace;
+      bird.phase += bird.beat * pace;
+      bird.y += Math.sin(bird.phase * 0.21) * 0.05 * pace;
+      if (bird.x < -120 || bird.x > this.w + 120) {
+        this.birds.splice(i, 1);
+        continue;
+      }
+      // they flap a few times, then glide
+      const flap = Math.sin(bird.phase) * (Math.sin(bird.phase * 0.18) > -0.2 ? 1 : 0.25);
+      const s = bird.size;
+      const tip = -flap * s * 0.55;
+      ctx.lineWidth = Math.max(1, s * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(bird.x - s, bird.y + tip);
+      ctx.quadraticCurveTo(bird.x - s * 0.45, bird.y - s * 0.32 + tip * 0.3, bird.x, bird.y + s * 0.08);
+      ctx.quadraticCurveTo(bird.x + s * 0.45, bird.y - s * 0.32 + tip * 0.3, bird.x + s, bird.y + tip);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = this.darkMix > 0.5 ? 'lighter' : 'source-over';
+  }
+
   private renderFx(clock: number, k: number) {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -912,6 +977,9 @@ export class Engine {
     near.length = 0;
     const size = 5 * cfg.starSize;
     const twinkle = cfg.twinkle * 0.45;
+    // a sun in the sky: stars come out with the night only, and stay out of the sea
+    const starDay = cfg.sun[3] > 0 ? this.darkMix : 1;
+    const seaTop = cfg.sea[0] > 0 ? this.h * (1 - cfg.sea[0]) : Infinity;
 
     for (const s of this.stars) {
       const x = s.x + offX * s.z;
@@ -944,7 +1012,7 @@ export class Engine {
 
       const tw = 1 - twinkle * (1 - Math.sin(this.time * (1.2 + s.z * 1.5) + s.phase));
       const r = s.size * size;
-      const alpha = (0.2 + 0.8 * s.z) * tw * strength;
+      const alpha = (0.2 + 0.8 * s.z) * tw * strength * (y > seaTop ? 0 : starDay);
       const sprite = this.sprites[s.tint];
       ctx.globalAlpha = alpha;
       ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
@@ -993,6 +1061,8 @@ export class Engine {
         ctx.stroke();
       }
     }
+
+    if (cfg.birds > 0) this.renderBirds(ctx, k, pal);
 
     // shooting stars
     if (k > 0 && cfg.meteors > 0 && this.time > this.nextMeteor) {

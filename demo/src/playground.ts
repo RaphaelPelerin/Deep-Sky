@@ -192,6 +192,7 @@ const GROUPS: Group[] = [
       range('sun.y', 'Top · bottom', 0, 1, 0.01),
       range('sun.size', 'Size', 0.05, 0.8, 0.01),
       range('sun.halo', 'Halo', 0, 3, 0.05),
+      range('sun.birds', 'Birds', 0, 12, 1),
     ],
   },
   {

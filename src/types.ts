@@ -130,6 +130,8 @@ export interface SunOptions extends Layer {
   size?: number;
   /** how far its light spreads, 0–3 (default 1) */
   halo?: number;
+  /** a flock of birds crosses the sky now and then: how many, 0–12 (default 0) */
+  birds?: number;
 }
 
 /** A deck of clouds that recedes to the horizon, lit by the sun */

@@ -263,12 +263,12 @@ void main() {
     float far = 1.0 / (depth + 0.06);
     // long crests, with ripples across them
     float wx = (q.x - 0.5) * aspect * far;
-    wave = noise4(vec2(wx * 2.2 + t * 0.06, far * 6.0 + t * 0.55)) * 0.55
-      + noise4(vec2(wx * 5.5 - t * 0.12, far * 15.0 + t * 0.95)) * 0.3
-      + noise4(vec2(wx * 13.0 + t * 0.2, far * 34.0 + t * 1.5)) * 0.15;
+    wave = noise4(vec2(wx * 0.9 + t * 0.05, far * 7.0 + t * 0.5)) * 0.5
+      + noise4(vec2(wx * 2.4 - t * 0.1, far * 18.0 + t * 0.9)) * 0.3
+      + noise4(vec2(wx * 6.0 + t * 0.17, far * 44.0 + t * 1.4)) * 0.2;
     // waves get bigger towards us
     float swell = uSea.y * depth;
-    q = vec2(q.x + (wave.x - 0.5) * 0.07 * swell, hz + (hz - q.y) * 1.02 + (wave.y - 0.5) * 0.32 * swell * (0.35 + depth));
+    q = vec2(q.x + (wave.x - 0.5) * 0.018 * swell, hz + (hz - q.y) * 1.02 + (wave.y - 0.5) * 0.36 * swell * (0.3 + depth));
     q.y = hz + abs(q.y - hz);
   }
   if (uMeshA.x > 0.0) ground = mix(uBg, meshSky(q, aspect, t), uMeshA.x);
@@ -281,8 +281,8 @@ void main() {
   if (uClouds.x > 0.0) {
     float near = exp(-sd * 1.9) * sunOn;
     // the shaded side takes the color of the sky around it: clouds belong to the air they are in
-    vec3 shade = mix(uCloudDim, ground, 0.22);
-    vec3 sunlit = mix(uCloudLit, min(uSunC.rgb * 1.1 + 0.1, 1.0), near * 0.75);
+    vec3 shade = mix(uCloudDim, ground, 0.22) * mix(1.0, 0.5, uPointer.z);
+    vec3 sunlit = mix(uCloudLit * mix(1.0, 0.78, uPointer.z), min(uSunC.rgb * 1.1 + 0.1, 1.0), near * 0.75);
     float low = 0.64 - 0.3 * uClouds.y;
 
     // a deck of small clouds seen from below, in rows, shrinking as it goes to the horizon
@@ -310,26 +310,48 @@ void main() {
     // towers of cumulus standing on the horizon, their tops rounded and lit
     if (uSunC.w > 0.0 && up < 0.5) {
       float x = (q.x - 0.5) * aspect + t * 0.0035 * uClouds.w;
-      vec4 hills = noise4(vec2(x * 1.15 + 3.0, 2.5)) * 0.65 + noise4(vec2(x * 3.1, 9.5)) * 0.35;
       for (int i = 0; i < 2; i++) {
         float fi = float(i);
-        float rank = (i == 0 ? hills.x : hills.y);
-        float top = uSunC.w * (0.02 + (0.3 - 0.13 * fi) * smoothstep(0.4, 0.82, rank)) * (0.6 + 0.8 * uClouds.y);
+        // a row of domes, some tall, some low, some missing: the highest one here is the top
+        float dome = 0.0;
+        float crown = 0.0;
+        for (int k = 0; k < 2; k++) {
+          // big masses, then the smaller heads that crowd on top of them
+          float cells = (k == 0 ? 1.9 : 6.5) + 1.2 * fi;
+          float cx = x * cells + fi * 7.3 + float(k) * 3.1;
+          float most = 0.0;
+          for (int j = -1; j <= 1; j++) {
+            float c = floor(cx) + float(j);
+            float h = hash(vec2(c, 3.7 + fi + float(k) * 4.0));
+            float w = (k == 0 ? 0.38 : 0.5) + 0.45 * hash(vec2(c, 9.1 + fi));
+            float dx = (cx - c - 0.5 - 0.3 * (hash(vec2(c, 5.3)) - 0.5)) / w;
+            float tall = k == 0 ? smoothstep(0.5, 0.97, h) : 0.35 + 0.65 * h;
+            most = max(most, tall * pow(max(0.0, 1.0 - dx * dx), 0.7));
+          }
+          if (k == 0) dome = most; else crown = most;
+        }
+        // a cauliflower: small heads crowd on the big ones
+        dome *= 0.55 + 0.6 * crown;
+        float top = uSunC.w * (0.015 + (0.27 - 0.11 * fi) * dome) * (0.6 + 0.8 * uClouds.y);
         if (up > top + 0.09) continue;
-        vec2 bp = vec2(x * (1.0 + 0.35 * fi) + fi * 11.0, up * 1.15) * (6.2 + 2.4 * fi) * uClouds.z - vec2(0.0, t * 0.006);
+        vec2 bp = vec2(x * (1.0 + 0.35 * fi) + fi * 11.0, up * 1.15) * (4.6 + 2.0 * fi) * uClouds.z - vec2(0.0, t * 0.006);
         bp += 0.35 * (noise4(bp * 0.8 + 3.7).xy - 0.5);
         float puff = cloudField(bp);
-        float e = top - up + (puff - 0.5) * 0.2;
-        float body = smoothstep(0.0, 0.026, e);
+        float e = top - up + (puff - 0.5) * (0.12 + 0.5 * top);
+        float body = smoothstep(0.0, 0.012, e);
         if (body < 0.003) continue;
         vec2 to = normalize(-sv + vec2(1e-3, 0.02)) * 0.2;
-        float e2 = top - up - to.y * 0.1 + (cloudField(bp + to) - 0.5) * 0.2;
+        float e2 = top - up - to.y * 0.1 + (cloudField(bp + to) - 0.5) * (0.12 + 0.5 * top);
         // the side that faces the sun, and the tops, under the open sky
-        float lit = clamp(0.36 + (e - e2) * 11.0, 0.0, 1.0) * mix(1.1, 0.5, smoothstep(0.01, 0.17, e));
-        vec3 cloud = mix(shade, sunlit, clamp(lit * 1.2, 0.0, 1.0));
+        float lit = clamp(0.3 + (e - e2) * 13.0, 0.0, 1.0) * mix(1.15, 0.42, smoothstep(0.008, 0.16, e));
+        // higher up, more light: their feet are in the shade of the rest
+        lit *= 0.5 + 0.6 * smoothstep(0.0, top * 0.9 + 0.01, up);
+        vec3 cloud = mix(shade, sunlit, clamp(lit * 1.25, 0.0, 1.0));
+        // the far row is further in the haze
+        cloud = mix(cloud, ground, 0.22 * (1.0 - fi));
         cloud += (1.0 - cloud) * uSunC.rgb * near * (1.0 - smoothstep(0.0, 0.05, e)) * 0.85;
         // their feet melt into the haze
-        body *= smoothstep(-0.01, 0.05 + 0.03 * fi, up) * (0.94 - 0.2 * (1.0 - fi));
+        body *= smoothstep(-0.01, 0.035 + 0.02 * fi, up);
         ground = mix(ground, cloud, body * uClouds.x);
         clear *= 1.0 - body * 0.85;
       }
@@ -365,11 +387,16 @@ void main() {
   }
   if (under > 0.0) {
     // water: deeper than the sky it mirrors, more and more as it comes to us
-    ground = mix(ground, ground * ground * 0.92, clamp(0.25 + 0.6 * depth, 0.0, 1.0));
+    float fresnel = mix(0.92, 0.5, pow(depth, 0.7));
+    vec3 deepWater = mix(uCloudDim, uBg, 0.35) * mix(0.62, 0.32, uPointer.z);
+    ground = mix(deepWater, ground * mix(vec3(1.0), ground, 0.35), fresnel);
+    // thin lines of light where a ripple faces the sky
+    ground += (1.0 - ground) * smoothstep(0.7, 0.92, wave.w) * (1.0 - depth) * 0.12;
     float path = exp(-pow((uv.x - uSun.x) * aspect / (0.1 + 0.42 * depth), 2.0));
     // a long path of light, broken by the crests
-    float glint = (smoothstep(0.42, 0.66, wave.z) * 0.85 + 0.12) * path * (1.0 - 0.3 * depth);
-    glint += 0.16 * smoothstep(0.62, 0.78, wave.w);
+    float glint = (smoothstep(0.5, 0.7, wave.z) + 0.14) * path * (1.0 - 0.3 * depth);
+    // sparks of the sun on the crests, scattered around its path
+    glint += smoothstep(0.86, 0.96, wave.w) * exp(-pow((uv.x - uSun.x) * aspect / (0.3 + 0.8 * depth), 2.0)) * 0.9;
     ground += (1.0 - ground) * uSunC.rgb * glint * uSea.z * min(uSun.w, 1.0) * 0.8;
   }
 

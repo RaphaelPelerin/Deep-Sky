@@ -45,6 +45,8 @@ export interface EngineConfig {
   clouds: [number, number, number, number];
   /** height of the cumulus on the horizon */
   towers: number;
+  /** birds per flock (0 = none) */
+  birds: number;
   /** horizon height (0 = off), waves, glints */
   sea: [number, number, number];
   /** light theme only: contrast, sheen, bokeh, split (0 = off) */
