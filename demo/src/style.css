@@ -945,30 +945,6 @@ pre {
   display: none;
 }
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  z-index: 60;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: var(--fg);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 560;
-  opacity: 0;
-  transform: translate(-50%, 16px);
-  pointer-events: none;
-  transition:
-    opacity 0.25s,
-    transform 0.25s;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
 /* ---------- playground ---------- */
 
 .panel {
@@ -1615,9 +1591,106 @@ main,
 .nav > *,
 .fab,
 .hud,
-.panel,
-.toast {
+.panel {
   zoom: var(--z);
+}
+
+/* ---------- deep glass (npm: deep-glass) ---------- */
+
+/*
+ * The panes are deep glass: they bend the sky behind them, light up near the pointer and swell when
+ * pressed. They keep their shapes from above, and take the material of deep-glass
+ */
+.dg.dg {
+  border-color: transparent;
+  background-color: var(--dg-tint);
+  -webkit-backdrop-filter: blur(calc((var(--dg-blur) + var(--dg-frost)) * 3px + 8px))
+    saturate(var(--dg-saturation)) brightness(var(--dg-brightness));
+  backdrop-filter: var(
+    --dg-filter,
+    blur(calc((var(--dg-blur) + var(--dg-frost)) * 3px + 8px)) saturate(var(--dg-saturation))
+      brightness(var(--dg-brightness))
+  );
+  box-shadow: var(--dg-bevel), var(--dg-shadow);
+  /* the text of the page, not the white of the glass: dark over a pale sky */
+  color: var(--fg);
+}
+
+/* over a vivid sky the glass takes its colors: the text stands out from them */
+[data-vivid] .dg.dg:not(.primary) {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+/* the primary button stays solid */
+.dg.btn.primary {
+  background-color: var(--fg);
+  color: var(--bg);
+  box-shadow: var(--dg-bevel), 0 10px 34px -10px color-mix(in oklab, var(--accent) 80%, transparent);
+}
+
+/* the picked preset: a ring of the accent around its glass */
+.dg.preset[aria-pressed='true'] {
+  box-shadow:
+    var(--dg-bevel),
+    0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent),
+    0 14px 40px -16px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+/* clear glass over any sky (deep-glass's light tones): smoked glass over a night is only a dark box */
+
+/* what you read sits on a deeper tint, more frosted */
+.dg.code-card,
+.dg.panel {
+  --dg-tint: color-mix(in oklab, var(--bg) 66%, transparent);
+  --dg-frost: 5;
+}
+
+/* the nav: glass pills over the page, no band behind them */
+.nav.scrolled {
+  border-color: transparent;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dg.brand {
+  height: 42px;
+  padding: 0 16px 0 10px;
+  border-radius: 999px;
+}
+
+.dg.links {
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.dg.links a {
+  border-radius: 999px;
+}
+
+.dg.links a {
+  color: var(--fg-2);
+}
+
+.dg.links a:hover {
+  color: var(--fg);
+  background: transparent;
+}
+
+.dg.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+}
+
+.dg.gh {
+  height: 42px;
+  border-radius: 999px;
+  color: var(--fg);
+}
+
+.dg.gh .gh-count {
+  border-left-color: var(--line-2);
 }
 
 /* ---------- touch, notches, phones ---------- */

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-dg-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,7 +28,7 @@
   </head>
   <body>
     <header class="nav" id="nav" data-deep-sky-ignore>
-      <a class="brand" href="#top" aria-label="Deep Sky, back to top">
+      <a class="dg brand" href="#top" aria-label="Deep Sky, back to top">
         <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
           <defs>
             <linearGradient id="mark-fill" x1="0" y1="0" x2="1" y2="1">
@@ -43,7 +43,7 @@
         </svg>
         <span>deep-sky</span>
       </a>
-      <nav class="links" aria-label="Sections">
+      <nav class="dg dg-toolbar links" aria-label="Sections">
         <a href="#features">Features</a>
         <a href="#layers">Layers</a>
         <a href="#models">3D</a>
@@ -52,7 +52,7 @@
         <a data-repo="#readme" href="#">Docs</a>
       </nav>
       <div class="nav-actions">
-        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to light theme">
+        <button class="dg dg-icon icon-btn" id="theme-toggle" type="button" aria-label="Switch to light theme">
           <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
@@ -61,7 +61,7 @@
             <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
           </svg>
         </button>
-        <a class="gh" data-repo="" href="#" aria-label="Star Deep Sky on GitHub">
+        <a class="dg dg-button gh" data-repo="" href="#" aria-label="Star Deep Sky on GitHub">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="gh-logo">
             <path
               d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
@@ -75,7 +75,7 @@
 
     <main id="top">
       <section class="hero">
-        <a class="pill" href="#code">
+        <a class="dg pill" href="#code">
           <span class="pill-dot"></span>
           v__VERSION__ · zero dependencies · MIT
         </a>
@@ -86,7 +86,7 @@
           a frame.
         </p>
         <div class="cta">
-          <button class="install" id="copy-install" type="button" aria-label="Copy the install command">
+          <button class="dg dg-button install" id="copy-install" type="button" aria-label="Copy the install command">
             <span class="install-prompt">$</span>
             <span>npm i deep-sky-background</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" class="install-icon">
@@ -94,11 +94,11 @@
               <path d="M5 15V5.5A2.5 2.5 0 0 1 7.5 3H15" />
             </svg>
           </button>
-          <button class="btn primary" type="button" data-open-panel>
+          <button class="dg dg-button dg-button--solid btn primary" type="button" data-open-panel>
             Customize it
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
-          <a class="btn ghost" data-repo="" href="#">
+          <a class="dg dg-button btn ghost" data-repo="" href="#">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" />
             </svg>
@@ -120,7 +120,7 @@
             paying for it in performance.
           </p>
           <div class="features">
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="6" y="6" width="12" height="12" rx="2" />
@@ -134,7 +134,7 @@
                 and renders stay instant.
               </p>
             </article>
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 17a8 8 0 1 1 16 0" />
@@ -148,7 +148,7 @@
                 It backs off while your page is busy.
               </p>
             </article>
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 3l6 16 2.2-6.8L20 10Z" />
@@ -161,7 +161,7 @@
                 shockwaves through the nebula.
               </p>
             </article>
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-1.4-1.3-1.9-1.3-3 0-1.1.8-1.7 2-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" />
@@ -176,7 +176,7 @@
                 dark and light themes.
               </p>
             </article>
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
@@ -191,7 +191,7 @@
                 tag. TypeScript types included.
               </p>
             </article>
-            <article class="card">
+            <article class="dg card">
               <div class="card-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6Z" />
@@ -229,7 +229,7 @@
               cursor, the aurora traces its edges, the nebula shines in its reflections, and every
               click sends a shockwave through it.
             </p>
-            <div class="model-picker" data-deep-sky-ignore>
+            <div class="dg model-picker" data-deep-sky-ignore>
               <div class="picker-row">
                 <span class="picker-label">Shape</span>
                 <div class="picker-chips" id="shape-list"></div>
@@ -276,10 +276,10 @@
           <p class="section-lead">
             The snippet follows your playground settings: tweak the sky, copy the code.
           </p>
-          <div class="code-card" data-deep-sky-ignore>
+          <div class="dg code-card" data-deep-sky-ignore>
             <div class="code-head">
               <div class="tabs" id="code-tabs" role="tablist" aria-label="Framework"></div>
-              <button class="btn small" id="copy-code" type="button">Copy</button>
+              <button class="dg dg-button btn small" id="copy-code" type="button">Copy</button>
             </div>
             <pre class="code" tabindex="0"><code id="code-block"></code></pre>
           </div>
@@ -290,7 +290,7 @@
         <section class="section">
           <p class="eyebrow">In numbers</p>
           <h2>Small, fast, everywhere.</h2>
-          <div class="band" role="list" aria-label="In numbers">
+          <div class="dg band" role="list" aria-label="In numbers">
             <div role="listitem"><strong id="stat-size">29 kB</strong><span>gzipped, zero dependencies</span></div>
             <div role="listitem"><strong>Worker</strong><span>renders off the main thread</span></div>
             <div role="listitem"><strong>12 layers + 3D</strong><span>glTF models lit by the sky</span></div>
@@ -309,7 +309,7 @@
       </span>
     </footer>
 
-    <button class="fab" type="button" data-open-panel aria-label="Open the playground">
+    <button class="dg dg-button fab" type="button" data-open-panel aria-label="Open the playground">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
         <circle cx="16" cy="6" r="2" />
@@ -318,7 +318,7 @@
       </svg>
       <span class="fab-label">Playground</span>
     </button>
-    <aside class="panel" id="panel" aria-label="Playground" aria-hidden="true" data-deep-sky-ignore></aside>
+    <aside class="dg panel" id="panel" aria-label="Playground" aria-hidden="true" data-deep-sky-ignore></aside>
     <div class="hud" id="hud" hidden></div>
     <div class="drop-hint" id="drop-hint" aria-hidden="true">
       <div>
@@ -326,7 +326,6 @@
         <span>.glb or .gltf · it stays on your device</span>
       </div>
     </div>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

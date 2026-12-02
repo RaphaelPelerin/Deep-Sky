@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import 'deep-glass/style.css';
 import './style.css';
 import {
   createDeepSky,
@@ -30,6 +31,10 @@ import {
 } from './code';
 import { LAYER_INFO, PRESET_INFO, PRESET_MESH, hslToHex, layerColor, skyLight, swatch } from './meta';
 import { createPlayground } from './playground';
+import { deepGlass, toast as glassToast } from 'deep-glass';
+
+// deep-glass (npm: deep-glass), the sister library: the panes of this page bend the sky
+deepGlass();
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector(selector) as T;
@@ -180,15 +185,8 @@ mqDark.addEventListener('change', () => {
   if (state.theme === 'auto') apply();
 });
 
-// toast + clipboard
-const toastEl = $('#toast');
-let toastTimer = 0;
-function toast(message: string) {
-  toastEl.textContent = message;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 1800);
-}
+// toast + clipboard: a drop of deep glass
+const toast = (message: string) => glassToast(message);
 async function copy(text: string, message: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -244,7 +242,7 @@ const layerList = $('#layer-list');
 const layerButtons = LAYER_INFO.map(({ key, label, desc }) => {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'layer';
+  b.className = 'dg layer';
   b.dataset.layer = key;
   b.setAttribute('role', 'checkbox');
   b.innerHTML = `<span class="layer-name"><span class="layer-check" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.3 5 8.7l4.4-5.1"/></svg></span>${label}</span><span class="layer-desc">${desc}</span>`;
@@ -273,7 +271,7 @@ const presetListDark = $('#preset-list-dark');
 const presetButtons = presetNames.map((name) => {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'preset';
+  b.className = 'dg preset';
   b.dataset.preset = name;
   b.innerHTML = `<span class="preset-swatch"></span><span class="preset-name">${PRESET_INFO[name].label}</span><span class="preset-desc">${PRESET_INFO[name].desc}</span>`;
   b.addEventListener('click', () => setPreset(name));

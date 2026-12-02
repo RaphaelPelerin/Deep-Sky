@@ -466,6 +466,10 @@ Size: 29 kB gzipped for the default entry, worker included. The main-thread engi
 
 **Can I put it behind my whole app?** Yes: `createDeepSky(document.body)`. The layer is `position: fixed` and ignores pointer events.
 
+## Pairs well with
+
+[deep-glass](https://github.com/RaphaelPelerin/deep-glass) ([demo](https://deep-glass.vercel.app)), UI components made of deep glass: they bend the sky behind them. Every pane of the [Deep Sky site](https://deep-sky-omega.vercel.app) is made of it.
+
 ## Development
 
 ```bash
