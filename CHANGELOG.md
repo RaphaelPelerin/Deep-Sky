@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-02)
 
 - **Gradient mesh**: `mesh`, a new layer for both themes. Up to six vivid colors melt into each other, wander and flow, with folds of light like silk. Four layouts or your own points, its own colors per theme (`palette.mesh`), and a night that shows between them in the dark theme. Colors are mixed in OKLab, so hot and cold meet through a clean color instead of gray.
 - **Ten presets**: five dark first (`cosmos`, `synthwave`, `ember`, `abyss` and `afterglow`, a sunset at night) and five light first (`sunset`, remade with the mesh, `mango`, a sunset, `lagoon`, `iris` and `polar`). `graphite`, `daybreak`, `blossom` and `porcelain` are gone, as are the short-lived `horizon`, `mirage` and `flamingo`: asking for one gives the closest (`renamedPresets` lists them).
