@@ -212,6 +212,15 @@ export class Engine {
   private off: OffscreenCanvas | null = null;
   private view: ImageBitmapRenderingContext | null = null;
   private readonly u = {} as Record<Uniform, WebGLUniformLocation | null>;
+  /**
+   * The shader being linked. Asking whether a program is linked makes the GPU wait for it, and the
+   * GPU is shared by the whole page: a big shader takes seconds to compile on some machines (ANGLE
+   * on Direct3D), which froze every page's scrolling and drawing. With KHR_parallel_shader_compile it
+   * is asked only once it's done; the sky shows its CSS colors meanwhile.
+   */
+  private linking: { prog: WebGLProgram; vs: WebGLShader; fs: WebGLShader } | null = null;
+  private parallel: { COMPLETION_STATUS_KHR: number } | null = null;
+  private retry: ReturnType<typeof setTimeout> | undefined;
   private readonly ctx: Ctx2D | null;
 
   private cfg: EngineConfig;
@@ -438,6 +447,7 @@ export class Engine {
   }
 
   destroy() {
+    clearTimeout(this.retry);
     this.models?.destroy();
     this.models = null;
     this.stop();
@@ -501,16 +511,15 @@ export class Engine {
     return true;
   }
 
+  /** compiles and links the shader: at once without KHR_parallel_shader_compile, else see linked() */
   private setupProgram(gl: WebGLRenderingContext): boolean {
+    this.parallel = gl.getExtension('KHR_parallel_shader_compile');
+    // no status is asked here: each question would wait for the compiler
     const compile = (type: number, src: string) => {
       const shader = gl.createShader(type);
       if (!shader) return null;
       gl.shaderSource(shader, src);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        if (!gl.isContextLost()) console.warn('[deep-sky]', gl.getShaderInfoLog(shader));
-        return null;
-      }
       return shader;
     };
     const vs = compile(gl.VERTEX_SHADER, VERT);
@@ -520,8 +529,32 @@ export class Engine {
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
+    this.linking = { prog, vs, fs };
+    return this.parallel ? true : this.useProgram(gl);
+  }
+
+  /** true once the shader is ready to draw with; false while it is still being compiled */
+  private linked(gl: WebGLRenderingContext): boolean {
+    const l = this.linking;
+    if (!l) return true;
+    if (this.parallel && !gl.isContextLost() && !gl.getProgramParameter(l.prog, this.parallel.COMPLETION_STATUS_KHR)) {
+      return false;
+    }
+    if (this.useProgram(gl)) return true;
+    this.fail();
+    return false;
+  }
+
+  private useProgram(gl: WebGLRenderingContext): boolean {
+    const { prog, vs, fs } = this.linking!;
+    this.linking = null;
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      if (!gl.isContextLost()) console.warn('[deep-sky]', gl.getProgramInfoLog(prog));
+      if (!gl.isContextLost()) {
+        for (const shader of [vs, fs]) {
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.warn('[deep-sky]', gl.getShaderInfoLog(shader));
+        }
+        console.warn('[deep-sky]', gl.getProgramInfoLog(prog));
+      }
       return false;
     }
     gl.useProgram(prog);
@@ -569,6 +602,14 @@ export class Engine {
   private renderGl(clock: number) {
     const gl = this.gl;
     if (!gl) return;
+    if (!this.linked(gl)) {
+      // a still sky draws itself once the shader is there
+      if (!this.running) this.retry ??= setTimeout(() => {
+        this.retry = undefined;
+        if (!this.running) this.renderStatic();
+      }, 50);
+      return;
+    }
     const { u, cfg, mouse: m } = this;
     const p = this.shaderPalette();
     const w = gl.drawingBufferWidth;
@@ -1250,6 +1291,6 @@ export class Engine {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     this.statFx++;
-    this.markReady();
+    if (!this.linking) this.markReady();
   }
 }

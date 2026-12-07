@@ -2,6 +2,7 @@
 
 ## 0.5.0 (2026-12-07)
 
+- **No freeze while the sky starts.** Its shader is linked in the background where the browser can (`KHR_parallel_shader_compile`): on Windows, Chrome compiled it for up to 4 seconds on the GPU thread the whole page shares, and froze everything else. The sky shows as soon as it is ready.
 - **`snapshot`**: a small copy of the sky (640 px on its long side, up to 30 times a second) in a hidden `canvas[data-deep-sky-snapshot]` inside the sky, which the page can read. Safari won't let a page read the sky's own canvases (it gets black), so glass that redraws what is under it to bend it, such as deep-glass mirrors on iPhone, reads this copy instead. Off by default, and nothing is copied unless it is on; `set({ snapshot })` turns it on or off later. From a worker, each frame travels as a transferred bitmap.
 
 ## 0.4.0 (2026-12-02)
