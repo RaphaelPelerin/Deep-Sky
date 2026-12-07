@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (2026-12-07)
+
+- **`snapshot`**: a small copy of the sky (640 px on its long side, up to 30 times a second) in a hidden `canvas[data-deep-sky-snapshot]` inside the sky, which the page can read. Safari won't let a page read the sky's own canvases (it gets black), so glass that redraws what is under it to bend it, such as deep-glass mirrors on iPhone, reads this copy instead. Off by default, and nothing is copied unless it is on; `set({ snapshot })` turns it on or off later. From a worker, each frame travels as a transferred bitmap.
+
 ## 0.4.0 (2026-12-02)
 
 - **Gradient mesh**: `mesh`, a new layer for both themes. Up to six vivid colors melt into each other, wander and flow, with folds of light like silk. Four layouts or your own points, its own colors per theme (`palette.mesh`), and a night that shows between them in the dark theme. Colors are mixed in OKLab, so hot and cold meet through a clean color instead of gray.

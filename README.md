@@ -287,6 +287,7 @@ Everything is optional. Layers accept `false` (hidden), `true` (shown with the p
 | `zIndex` | `number` | `-1` | z-index of the layer inside the container |
 | `pauseWhenHidden` | `boolean` | `true` | Stop rendering off-screen and in background tabs |
 | `yieldToPage` | `boolean` | `true` | Slow down while the page runs long tasks |
+| `snapshot` | `boolean` | `false` | Keep a small copy of the sky (640 px on its long side, up to 30 times a second) in a hidden `canvas[data-deep-sky-snapshot]` the page can read. Safari won't let a page read the sky's own canvases, so glass that redraws the sky to bend it (such as [deep-glass](https://github.com/RaphaelPelerin/deep-glass) mirrors) reads this one |
 | `onStats` | `(stats) => void` | | Every second: `fps`, `shaderFps`, `scale`, `particles`, `mode` |
 | `onFallback` | `(mode, reason) => void` | | Called when it falls back to the main thread or to CSS |
 | `onModelError` | `(src, error) => void` | | A model could not be shown (network, format, no WebGL 2) |

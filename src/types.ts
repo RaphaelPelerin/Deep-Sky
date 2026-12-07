@@ -384,6 +384,12 @@ export interface DeepSkyOptions {
   pauseWhenHidden?: boolean;
   /** slow down while the page runs long tasks (default true) */
   yieldToPage?: boolean;
+  /**
+   * Keep a small copy of every frame in a hidden 2D canvas, `[data-deep-sky-snapshot]` inside the
+   * layer, that the page can read (default false). The sky's own canvases are drawn from a worker,
+   * and Safari can't read them: glass that bends the sky (deep-glass mirrors) reads this one.
+   */
+  snapshot?: boolean;
 
   onStats?: (stats: DeepSkyStats) => void;
   onFallback?: (mode: 'main-thread' | 'css', reason: string) => void;
@@ -438,6 +444,7 @@ export interface ResolvedOptions {
   zIndex: number;
   pauseWhenHidden: boolean;
   yieldToPage: boolean;
+  snapshot: boolean;
 }
 
 export type DeepSkyMode = 'pending' | 'worker' | 'main-thread' | 'css';

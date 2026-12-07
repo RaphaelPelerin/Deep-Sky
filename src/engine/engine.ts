@@ -144,6 +144,10 @@ const css = (c: RGB) =>
 
 /** how long a new look takes to morph in (s) */
 const MORPH = 1.6;
+/** the long side of a snapshot, px */
+const SNAPSHOT = 640;
+/** and at most this often, s: what bends it needs no more */
+const SNAPSHOT_EVERY = 0.03;
 /** settings that apply at once: they are not part of the look */
 const AT_ONCE = new Set(['palettes', 'models', 'scale', 'minScale', 'fps', 'adaptive', 'click', 'intro']);
 
@@ -282,11 +286,20 @@ export class Engine {
   private models: ModelLayerApi | null = null;
   /** its pixel ratio, lowered by the adaptive quality */
   private modelDpr = 1;
+  /**
+   * Snapshots: a small copy of every frame for the page, which can't read the sky's own canvases
+   * in every browser (glass that bends the sky in Safari). The last shader frame, then the whole.
+   */
+  private snapGl: AnyCanvas | null = null;
+  private snap: AnyCanvas | null = null;
+  /** when the last one went, and whether something was drawn since */
+  private snapAt = -1;
+  private snapDirty = false;
 
   constructor(
     private readonly glCanvas: AnyCanvas,
     private readonly fxCanvas: AnyCanvas,
-    private readonly emit: (event: EngineEvent) => void,
+    private readonly emit: (event: EngineEvent, transfer?: Transferable[]) => void,
     init: EngineInit,
   ) {
     this.cfg = init.config;
@@ -304,6 +317,53 @@ export class Engine {
     }
     if (!this.initGl()) this.fail();
     this.ctx = context<Ctx2D>(fxCanvas, '2d');
+    if (init.snapshot) this.setSnapshot(true);
+  }
+
+  private setSnapshot(on: boolean) {
+    if (!on) {
+      this.snapGl = this.snap = null;
+      return;
+    }
+    this.snapGl ??= makeCanvas(1, 1);
+    this.snap ??= makeCanvas(1, 1);
+    this.sizeSnapshot();
+    this.lastGl = -1;
+    if (!this.running) this.renderStatic();
+  }
+
+  /** about 640 px on the long side: glass frosts or bends it, it never shows it as is */
+  private sizeSnapshot() {
+    if (!this.snap || !this.snapGl) return;
+    const k = Math.min(1, SNAPSHOT / Math.max(this.w, this.h));
+    this.snap.width = this.snapGl.width = Math.max(1, Math.round(this.w * k));
+    this.snap.height = this.snapGl.height = Math.max(1, Math.round(this.h * k));
+  }
+
+  /** keeps the shader frame just drawn, before it is handed over to the screen */
+  private keepGl(frame: CanvasImageSource) {
+    const s = this.snapGl;
+    const g = s ? context<Ctx2D>(s, '2d') : null;
+    g?.drawImage(frame, 0, 0, s!.width, s!.height);
+  }
+
+  /**
+   * The sky and its particles, small, to the page: a bitmap from a worker, the canvas itself on the
+   * main thread without OffscreenCanvas (the page copies it at once)
+   */
+  private sendSnapshot() {
+    const s = this.snap;
+    const g = s ? context<Ctx2D>(s, '2d') : null;
+    if (!s || !g || !this.snapGl) return;
+    g.clearRect(0, 0, s.width, s.height);
+    g.drawImage(this.snapGl as CanvasImageSource, 0, 0);
+    g.drawImage(this.fxCanvas as CanvasImageSource, 0, 0, s.width, s.height);
+    if ('transferToImageBitmap' in s) {
+      const frame = s.transferToImageBitmap();
+      this.emit({ type: 'snapshot', frame }, [frame]);
+    } else {
+      this.emit({ type: 'snapshot', frame: s });
+    }
   }
 
   handle(msg: EngineMessage) {
@@ -347,6 +407,9 @@ export class Engine {
         break;
       case 'modelPlaces':
         this.placeModels(msg.places);
+        break;
+      case 'snapshot':
+        this.setSnapshot(msg.on);
         break;
     }
   }
@@ -556,9 +619,11 @@ export class Engine {
     if (this.off && this.view) {
       const frame = this.off.transferToImageBitmap();
       models?.backdrop(frame);
+      if (this.snapGl) this.keepGl(frame);
       this.view.transferFromImageBitmap(frame);
     } else {
       models?.backdrop(this.glCanvas);
+      if (this.snapGl) this.keepGl(this.glCanvas as CanvasImageSource);
     }
     this.statGl++;
     this.markReady();
@@ -615,6 +680,12 @@ export class Engine {
         this.lastGl = t;
         this.renderGl(t);
       }
+      if (this.lastFx === t || this.lastGl === t) this.snapDirty = true;
+      if (this.snap && this.snapDirty && t - this.snapAt >= SNAPSHOT_EVERY) {
+        this.snapAt = t;
+        this.snapDirty = false;
+        this.sendSnapshot();
+      }
       this.adapt(t, dt);
       this.report(t);
     };
@@ -637,6 +708,7 @@ export class Engine {
     this.renderGl(clock);
     this.renderFx(clock, 0);
     this.renderModels(clock);
+    this.sendSnapshot();
   }
 
   private renderModels(clock: number) {
@@ -777,6 +849,7 @@ export class Engine {
     this.fxCanvas.height = Math.max(1, Math.round(this.h * this.dpr));
     this.ctx?.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.models?.resize(this.w, this.h, this.modelDpr);
+    this.sizeSnapshot();
   }
 
   private pointer(x: number, y: number, inside: boolean) {

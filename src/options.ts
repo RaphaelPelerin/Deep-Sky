@@ -81,6 +81,7 @@ export const defaults: Defaults = {
   zIndex: -1,
   pauseWhenHidden: true,
   yieldToPage: true,
+  snapshot: false,
 };
 
 /** a model's settings when neither it nor the preset sets them */
@@ -297,6 +298,7 @@ export function normalizeOptions(options: DeepSkyOptions = {}): ResolvedOptions 
     zIndex: options.zIndex ?? preset.zIndex ?? defaults.zIndex,
     pauseWhenHidden: options.pauseWhenHidden ?? preset.pauseWhenHidden ?? defaults.pauseWhenHidden,
     yieldToPage: options.yieldToPage ?? preset.yieldToPage ?? defaults.yieldToPage,
+    snapshot: options.snapshot ?? defaults.snapshot,
   };
 }
 

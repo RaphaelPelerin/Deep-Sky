@@ -136,13 +136,51 @@ export function mountDeepSky(
     dark: isDark(),
     animated: isAnimated(),
     stats: !!opts.onStats,
+    snapshot: r.snapshot,
   });
+
+  // ---------- snapshot: the frames, in a canvas the page can read ----------
+
+  let snapshot: HTMLCanvasElement | null = null;
+  let snapshotOn = r.snapshot;
+  const showSnapshot = (frame: ImageBitmap | HTMLCanvasElement) => {
+    const done = () => {
+      if ('close' in frame) frame.close();
+    };
+    if (!snapshotOn) return done();
+    if (!snapshot) {
+      snapshot = el('canvas', { ...LAYER, visibility: 'hidden' });
+      snapshot.setAttribute('data-deep-sky-snapshot', '');
+      root.append(snapshot);
+    }
+    if (snapshot.width !== frame.width || snapshot.height !== frame.height) {
+      snapshot.width = frame.width;
+      snapshot.height = frame.height;
+    }
+    const g = snapshot.getContext('2d');
+    if (g) {
+      g.clearRect(0, 0, frame.width, frame.height);
+      g.drawImage(frame, 0, 0);
+    }
+    done();
+  };
+  const setSnapshot = (on: boolean) => {
+    if (on === snapshotOn) return;
+    snapshotOn = on;
+    send({ type: 'snapshot', on });
+    if (!on) {
+      snapshot?.remove();
+      snapshot = null;
+    }
+  };
 
   // ---------- engine ----------
 
   const onEvent = (e: EngineEvent) => {
     if (destroyed) return;
-    if (e.type === 'ready') {
+    if (e.type === 'snapshot') {
+      showSnapshot(e.frame);
+    } else if (e.type === 'ready') {
       glCanvas.style.opacity = '1';
       resolveReady();
     } else if (e.type === 'glFailed') {
@@ -580,6 +618,7 @@ export function mountDeepSky(
     send({ type: 'animated', on: isAnimated() });
     send({ type: 'visible', on: isVisible() });
     if (!!opts.onStats !== hadStats) send({ type: 'stats', on: !!opts.onStats });
+    setSnapshot(r.snapshot);
     if (!r.cursor.enabled) onLeave();
     watchLongTasks();
     resize();

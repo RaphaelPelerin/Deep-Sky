@@ -164,6 +164,7 @@ export interface EngineInit {
   dark: boolean;
   animated: boolean;
   stats: boolean;
+  snapshot?: boolean;
 }
 
 /** controller → engine */
@@ -185,7 +186,9 @@ export type EngineMessage =
   | { type: 'modelsInit'; canvas: OffscreenCanvas; code: string }
   | { type: 'modelData'; key: string; asset: ModelAsset }
   /** x, y and size of each model, NaN for the ones that keep their config (not anchored) */
-  | { type: 'modelPlaces'; places: number[] };
+  | { type: 'modelPlaces'; places: number[] }
+  /** send a small copy of every frame (see the `snapshot` option) */
+  | { type: 'snapshot'; on: boolean };
 
 export interface EngineStats {
   /** particle layer frames per second */
@@ -203,4 +206,6 @@ export type EngineEvent =
   | { type: 'ready' }
   | { type: 'glFailed' }
   | { type: 'modelError'; key: string; message: string }
+  /** the sky and its particles as they look now, small */
+  | { type: 'snapshot'; frame: ImageBitmap | HTMLCanvasElement }
   | ({ type: 'stats' } & EngineStats);

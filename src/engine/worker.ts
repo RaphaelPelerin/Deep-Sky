@@ -8,14 +8,14 @@ import type { EngineEvent, EngineMessage, ModelLayerApi } from './protocol';
 
 // typed by hand: the project compiles with DOM types, not WebWorker ones
 const scope = self as unknown as {
-  postMessage(message: EngineEvent): void;
+  postMessage(message: EngineEvent, transfer?: Transferable[]): void;
   addEventListener(type: 'message', listener: (e: MessageEvent<EngineMessage>) => void): void;
   importScripts(url: string): void;
   deepSkyModels?: (canvas: OffscreenCanvas, emit: (event: EngineEvent) => void) => ModelLayerApi;
 };
 
 let engine: Engine | null = null;
-const emit = (event: EngineEvent) => scope.postMessage(event);
+const emit = (event: EngineEvent, transfer: Transferable[] = []) => scope.postMessage(event, transfer);
 
 scope.addEventListener('message', ({ data }) => {
   if (data.type === 'init') {
